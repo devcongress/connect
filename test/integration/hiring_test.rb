@@ -3,12 +3,35 @@ require "test_helper"
 class HiringTest < ActionDispatch::IntegrationTest
   include Plutonium::Testing::AuthHelpers
   include AccountsTestHelper
+  include ActionMailer::TestHelper
 
   setup do
     @recruiter = create_user!
     @company = create_company!(owner: @recruiter, name: "Acme Labs")
     @other_company = create_company!(name: "Other Co")
     @developer = create_profile!(handle: "ada")
+  end
+
+  test "an admin can return a pending job to draft with feedback for the company" do
+    job = create_job!(company: @company, review: true)
+    admin = Admin.create!(email: "admin@example.com", status: :verified, password_hash: BCrypt::Password.create("password123"))
+    login_as(admin, portal: :admin)
+
+    path = "/admin/hiring/job_posts/#{job.to_param}/record_actions/decline"
+    assert_no_enqueued_emails do
+      post path, params: {interaction: {reason: ""}}
+    end
+    assert job.reload.pending_review?
+
+    reason = "Please add a salary range."
+    assert_enqueued_email_with Hiring::JobReviewMailer, :declined, params: {job_post: job, recipient: @recruiter, reason: reason} do
+      post path, params: {interaction: {reason: reason}}
+    end
+    assert_equal :draft, job.reload.status
+    assert_not @company.reload.jobs_trusted?
+
+    assert_no_enqueued_emails { post path, params: {interaction: {reason: reason}} }
+    assert_response :forbidden
   end
 
   test "companies post, publish and manage their jobs" do

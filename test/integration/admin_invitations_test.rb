@@ -14,6 +14,16 @@ class AdminInvitationsTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/admins/login"
   end
 
+  test "the public admin signup route cannot create an account" do
+    assert_no_difference("Admin.count") do
+      assert_no_enqueued_emails do
+        post "/admins/create-account", params: {email: "new-admin@example.com", password: "password123", "password-confirm": "password123"}
+      end
+    end
+
+    assert_response :not_found
+  end
+
   test "an administrator can invite a regular admin and resend the verification email" do
     login_as(verified_admin, portal: :admin)
 
