@@ -23,8 +23,8 @@ bundle exec standardrb
 
 Run `COVERAGE=1 bin/rails test` to write a Ruby line and branch coverage
 report to `coverage/index.html`. The report includes Ruby source files in
-`app/`, `packages/`, and `lib/`, even if no test loads them. CI attaches
-the same report as the `ruby-coverage` artifact.
+`app/`, `packages/`, and `lib/`, even if no test loads them. CI requires zero
+missed lines and branches and attaches the report as the `ruby-coverage` artifact.
 
 ## Where things are
 

@@ -82,6 +82,7 @@ jobs:
           COVERAGE=1 bin/rails test
 
       - name: Upload Ruby coverage
+        if: ${{ success() || (failure() && hashFiles('coverage/coverage.json') != '') }}
         uses: actions/upload-artifact@v7
         with:
           name: ruby-coverage

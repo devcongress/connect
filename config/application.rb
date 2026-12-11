@@ -9,6 +9,11 @@ if Rails.env.test? && ENV["COVERAGE"] == "1"
     cover "{app,packages,lib}/**/*.rb"
     enable_coverage :branch
     group "Packages", "packages"
+
+    if ENV["CI"].present?
+      coverage :line, maximum_missed: 0
+      coverage :branch, maximum_missed: 0
+    end
   end
 end
 
