@@ -4,6 +4,12 @@ class SocialSignInTest < ActionDispatch::IntegrationTest
   include AccountsTestHelper
   include ActionMailer::TestHelper
 
+  ProviderConfig = Struct.new(:providers) do
+    def omniauth_provider(provider, *)
+      providers << provider
+    end
+  end
+
   setup { OmniAuth.config.test_mode = true }
 
   teardown do
@@ -20,6 +26,26 @@ class SocialSignInTest < ActionDispatch::IntegrationTest
 
     get "/users/create-account"
     assert_select "form[action='/users/auth/github']"
+  end
+
+  test "providers without complete credentials are not configured" do
+    config = ProviderConfig.new([])
+    settings = {
+      "GOOGLE_CLIENT_ID" => "google-id",
+      "GITHUB_CLIENT_SECRET" => "github-secret",
+      "SLACK_CLIENT_ID" => "slack-id",
+      "SLACK_CLIENT_SECRET" => "slack-secret"
+    }
+
+    UserRodauthPlugin.configure_social_providers(config, settings: settings)
+    assert_empty config.providers
+
+    UserRodauthPlugin.configure_social_providers(config, settings: settings.merge("SLACK_TEAM_ID" => "T123"))
+    assert_equal [:slack_openid], config.providers
+  end
+
+  test "an unknown provider is not trusted even if it claims a verified email" do
+    assert_not UserRodauthPlugin.verified_provider_email?(:unknown, "user@example.com", {"raw_info" => {"email_verified" => true}})
   end
 
   test "signing up with GitHub creates a verified account and prefills onboarding" do
@@ -63,6 +89,14 @@ class SocialSignInTest < ActionDispatch::IntegrationTest
 
     assert user.reload.verified?
     assert_enqueued_email_with Rodauth::UserMailer, :welcome, args: [:user, user.id]
+  end
+
+  test "an invalid social handle falls back to the email-based suggestion" do
+    mock(:github, uid: "99", email: "fresh@example.com", info: {name: "Fresh User", nickname: "not a handle!"})
+    sign_in_with(:github)
+
+    follow_redirect! while response.redirect?
+    assert_select "input[name='onboarding[handle]'][value='fresh']"
   end
 
   test "an unverified Google email is refused" do

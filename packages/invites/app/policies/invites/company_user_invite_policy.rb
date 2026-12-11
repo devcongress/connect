@@ -18,10 +18,6 @@ module Invites
       record.pending?
     end
 
-    def permitted_attributes_for_create
-      [:company, :email, :role, :invited_by, :expires_at]
-    end
-
     def permitted_attributes_for_read
       [:company, :email, :role, :state, :invited_by, :expires_at, :accepted_at, :user]
     end

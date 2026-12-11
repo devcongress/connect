@@ -115,9 +115,34 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     create_profile!(user: @user)
     login_user(@user)
 
-    post "/setup/company", params: {company: {name: "Later Co"}}
+    get "/setup/company/new"
+    assert_response :success
+    assert_select "form[action='/setup/company']" do
+      assert_select "input[name='company[name]']"
+      assert_select "input[name='company[website]']"
+      assert_select "select[name='company[country]']"
+      assert_select "input[name='company[city]']"
+    end
+
+    post "/setup/company", params: {company: {
+      name: "Later Co", website: "https://later.example.com", country: "Ghana", city: "Accra"
+    }}
     assert_redirected_to "/company/later-co"
-    assert @user.companies.exists?(name: "Later Co")
+    company = @user.companies.find_by!(name: "Later Co")
+    assert_equal ["https://later.example.com", "Ghana", "Accra"], company.values_at(:website, :country, :city)
+    assert company.company_users.find_by!(user: @user).owner?
+  end
+
+  test "invalid standalone company setup keeps the user on the form without saving a company" do
+    create_profile!(user: @user)
+    login_user(@user)
+
+    assert_no_difference("Company.count") do
+      post "/setup/company", params: {company: {name: "Later Co", website: "not a URL"}}
+    end
+
+    assert_response :unprocessable_entity
+    assert_select "form[action='/setup/company'] input[name='company[website]'][value='not a URL']"
   end
 
   test "company-only users can create a developer profile later" do
@@ -127,6 +152,12 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     get "/setup/developer/new"
     assert_response :success
     assert_select "input[type=radio][name='developers_profile[visibility]'][value=everyone][checked]"
+
+    assert_no_difference("Developers::Profile.count") do
+      post "/setup/developer", params: {developers_profile: {first_name: "", handle: "grace", visibility: "hidden"}}
+    end
+    assert_response :unprocessable_entity
+    assert_select "form[action='/setup/developer']"
 
     post "/setup/developer", params: {developers_profile: {first_name: "Grace", other_names: "Hopper", handle: "grace", visibility: "hidden"}}
     assert_redirected_to "/developer/grace"

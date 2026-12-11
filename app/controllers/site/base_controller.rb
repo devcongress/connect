@@ -22,7 +22,6 @@ module Site
     def paginate(scope)
       @page = [params[:page].to_i, 1].max
       @total = scope.count
-      @total = @total.size if @total.is_a?(Hash) # grouped/distinct counts
       @pages = [(@total / PER_PAGE.to_f).ceil, 1].max
       scope.limit(PER_PAGE).offset((@page - 1) * PER_PAGE)
     end

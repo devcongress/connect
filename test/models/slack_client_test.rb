@@ -30,6 +30,25 @@ class SlackClientTest < ActiveSupport::TestCase
     assert_equal "false", form["unfurl_links"]
   end
 
+  test "the configured client sends a form POST through the HTTP transport" do
+    original_post = Net::HTTP.method(:post)
+    requests = []
+    Net::HTTP.define_singleton_method(:post) do |uri, body, headers|
+      requests << [uri.to_s, URI.decode_www_form(body).to_h, headers]
+      Response.new("200", '{"ok":true,"ts":"1.2"}', {})
+    end
+
+    result = Slack::Client.new("xoxb-test").post_message(channel: "C1", text: "Hello")
+
+    assert_equal "1.2", result["ts"]
+    url, form, headers = requests.sole
+    assert_equal "https://slack.com/api/chat.postMessage", url
+    assert_equal "Hello", form["text"]
+    assert_equal "Bearer xoxb-test", headers["Authorization"]
+  ensure
+    Net::HTTP.define_singleton_method(:post, original_post)
+  end
+
   test "update and permalink call their methods" do
     client = client_returning(body: {ok: true, permalink: "https://x.slack.com/p1"})
     assert_equal "https://x.slack.com/p1", client.permalink(channel: "C1", ts: "1.2")
@@ -70,6 +89,18 @@ class SlackClientTest < ActiveSupport::TestCase
   ensure
     Slack.client = nil
     Slack.jobs_channel = nil
+  end
+
+  test "setting a bot token enables and memoizes a Slack client" do
+    token = ENV["SLACK_BOT_TOKEN"]
+    ENV["SLACK_BOT_TOKEN"] = "xoxb-test"
+    Slack.client = nil
+
+    assert_instance_of Slack::Client, Slack.client
+    assert_same Slack.client, Slack.client
+  ensure
+    ENV["SLACK_BOT_TOKEN"] = token
+    Slack.client = nil
   end
 
   test "escape and url" do

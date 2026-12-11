@@ -2,6 +2,32 @@ require_relative "boot"
 
 require "rails/all"
 
+if Rails.env.test? && ENV["COVERAGE"] == "1"
+  require "simplecov"
+
+  SimpleCov.start "rails" do
+    cover "{app,packages,lib}/**/*.rb"
+    enable_coverage :branch
+    group "Authentication", "app/rodauth/"
+    group "Components", "app/components/"
+    group "Constraints", "app/constraints/"
+    group "Definitions", "app/definitions/"
+    group "Forms", "app/forms/"
+    group "Interactions", "app/interactions/"
+    group "Open Graph Cards", "app/og_cards/"
+    group "Packages", "packages"
+    group "Policies", "app/policies/"
+    group "Services", "app/services/"
+    group "Structured Data", "app/structured_data/"
+    group "Uploaders", "app/uploaders/"
+
+    if ENV["CI"].present?
+      coverage :line, maximum_missed: 0
+      coverage :branch, maximum_missed: 0
+    end
+  end
+end
+
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)

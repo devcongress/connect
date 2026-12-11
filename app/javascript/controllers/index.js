@@ -4,17 +4,14 @@
 
 import { application } from "./application"
 
-import HelloController from "./hello_controller"
-application.register("hello", HelloController)
-
 import RevealController from "./reveal_controller"
 application.register("reveal", RevealController)
 
 import DismissableController from "./dismissable_controller"
 application.register("dismissable", DismissableController)
 
-import ClipboardController from "./clipboard_controller"
-application.register("clipboard", ClipboardController)
+import ProfileClipboardController from "./profile_clipboard_controller"
+application.register("profile-clipboard", ProfileClipboardController)
 
 import DismissController from "./dismiss_controller"
 application.register("dismiss", DismissController)

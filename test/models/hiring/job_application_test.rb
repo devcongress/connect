@@ -21,6 +21,13 @@ class Hiring::JobApplicationTest < ActiveSupport::TestCase
     assert_not link_only.job_applications.build(profile: @profile).valid?
   end
 
+  test "an application without a job reports a missing job" do
+    application = Hiring::JobApplication.new(profile: @profile)
+
+    assert_not application.valid?
+    assert application.errors[:job_post].any?
+  end
+
   test "reaches its company through the job" do
     application = @job.job_applications.create!(profile: @profile)
     assert_equal @job.company, application.company

@@ -67,6 +67,17 @@ class SlackDmTest < ActiveJob::TestCase
     assert_match(/ERROR -- : .*not sent: invalid_auth/, log)
   end
 
+  test "retries a rate-limited DM after Slack's requested delay" do
+    @user.identities.create!(provider: "slack", uid: "U1")
+    @slack.fail_next(:post_message, Slack::RateLimited.new(30))
+
+    freeze_time do
+      assert_enqueued_with(job: SlackDmJob, args: ["SlackDmTest::TestDm", {user: @user}], at: 30.seconds.from_now) do
+        SlackDmJob.perform_now("SlackDmTest::TestDm", user: @user)
+      end
+    end
+  end
+
   private
 
   def capture_log

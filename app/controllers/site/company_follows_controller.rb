@@ -30,7 +30,7 @@ module Site
     end
 
     def viewer_profile
-      current_user&.developer_profile
+      current_user.developer_profile
     end
 
     def target_company

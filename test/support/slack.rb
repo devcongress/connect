@@ -1,6 +1,6 @@
 module Slack
   # Records API calls instead of making them. fail_next makes the next call to
-  # a method raise the given Slack error code.
+  # a method raise the given Slack error.
   class FakeClient
     Call = Struct.new(:method, :params)
 
@@ -12,8 +12,8 @@ module Slack
       @sequence = 0
     end
 
-    def fail_next(method, code)
-      @failures[method] = code
+    def fail_next(method, error)
+      @failures[method] = error.is_a?(Exception) ? error : Slack::Error.new(error)
     end
 
     def post_message(**params)
@@ -36,8 +36,8 @@ module Slack
     private
 
     def record(method, params)
-      code = @failures.delete(method)
-      raise Slack::Error.new(code) if code
+      error = @failures.delete(method)
+      raise error if error
 
       @calls << Call.new(method, params)
     end

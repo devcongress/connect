@@ -54,8 +54,4 @@ module SiteHelper
   def filter_params(**overrides)
     request.query_parameters.symbolize_keys.except(:page).merge(overrides).compact_blank
   end
-
-  def select_options(choices, selected)
-    options_for_select(choices, selected)
-  end
 end

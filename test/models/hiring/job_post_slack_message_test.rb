@@ -28,6 +28,14 @@ class Hiring::JobPostSlackMessageTest < ActiveSupport::TestCase
     assert_match(/\nInternship · Unpaid\z/, header.dig(:text, :text))
   end
 
+  test "formatting without visible prose does not add an empty Slack block" do
+    @job.description = "***"
+    header, actions = Hiring::JobPostSlackMessage.new(@job).blocks
+
+    assert_equal "section", header[:type]
+    assert_equal "actions", actions[:type]
+  end
+
   test "closed message" do
     message = Hiring::JobPostSlackMessage.new(@job, closed_as: "filled")
 

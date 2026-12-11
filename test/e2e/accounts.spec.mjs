@@ -1,0 +1,107 @@
+import { expect, signIn, test } from "./fixtures.mjs"
+
+test("guests are redirected to sign in before opening the dashboard", async ({ page }) => {
+  await page.goto("/dashboard")
+  await expect(page).toHaveURL("/users/login")
+
+  await signIn(page, "applicant@example.com", "incorrect-password")
+  await expect(page).toHaveURL("/users/login")
+  await expect(page.getByText(/invalid password/i)).toBeVisible()
+})
+
+test("first sign-in opens onboarding and creates a developer profile with the chosen visibility", async ({ page }) => {
+  await signIn(page, "new-developer@example.com")
+  await expect(page).toHaveURL("/onboarding")
+
+  const hire = page.getByLabel("I'm hiring for a company")
+  const company = page.getByLabel("Company name")
+  await expect(company).toBeHidden()
+  await hire.check()
+  await expect(company).toBeVisible()
+  await hire.uncheck()
+  await expect(company).toBeHidden()
+
+  await page.getByLabel("First name").fill("Grace")
+  await page.getByLabel("Other names").fill("Browser")
+  await page.getByRole("textbox", { name: /Handle/ }).fill("grace-browser")
+  await page.getByRole("radio", { name: /^Hidden/ }).check()
+  await page.getByRole("button", { name: "Get started" }).click()
+
+  await expect(page).toHaveURL(/\/developer\/grace-browser\/?$/)
+  await expect(page.getByText("Only you can see it", { exact: false }).first()).toBeVisible()
+
+  await page.context().clearCookies()
+  const publicProfile = await page.goto("/@grace-browser")
+  expect(publicProfile.status()).toBe(404)
+})
+
+test("company-only onboarding opens the new company's portal", async ({ page }) => {
+  await signIn(page, "new-recruiter@example.com")
+  await expect(page).toHaveURL("/onboarding")
+  await page.getByLabel("I'm a developer").uncheck()
+  await page.getByLabel("I'm hiring for a company").check()
+  await expect(page.getByLabel("First name")).toBeHidden()
+  await page.getByRole("textbox", { name: /Company name/ }).fill("Onboarding Studios")
+  await page.getByRole("button", { name: "Get started" }).click()
+  await expect(page).toHaveURL(/\/company\/onboarding-studios\/?$/)
+  await expect(page.getByRole("link", { name: "Invite", exact: true })).toBeVisible()
+})
+
+test("the context switcher handles dismissal and navigation between portals", async ({ page }) => {
+  await signIn(page, "applicant@example.com")
+  await expect(page).toHaveURL("/dashboard")
+  const switcher = page.getByLabel("Switch context")
+  const developer = page.getByRole("link", { name: /Ada Browser @ada-browser/ })
+  await switcher.click()
+  await expect(developer).toBeVisible()
+  await switcher.press("Tab")
+  await expect(developer).toBeVisible()
+  await switcher.press("Escape")
+  await expect(developer).toBeHidden()
+  await switcher.click()
+  await expect(developer).toBeVisible()
+  await page.getByRole("heading", { name: "Welcome back, Ada" }).click()
+  await expect(developer).toBeHidden()
+
+  const originalDocument = await page.evaluate(() => performance.timeOrigin)
+  await switcher.click()
+  await developer.click()
+  await expect(page).toHaveURL(/\/developer\/ada-browser\/?$/)
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(originalDocument)
+  const dashboard = page.getByRole("link", { name: /Dashboard applicant@example\.com/ })
+  await expect(dashboard).toBeHidden()
+  await switcher.click()
+  await expect(dashboard).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(dashboard).toBeHidden()
+})
+
+test("dismissing the Slack prompt keeps it hidden on a fresh visit", async ({ page, context }) => {
+  await signIn(page, "applicant@example.com")
+  await expect(page).toHaveURL("/dashboard")
+  const join = page.getByRole("link", { name: "Join Slack", exact: true })
+  await expect(join).toBeVisible()
+  await page.getByRole("button", { name: "Dismiss", exact: true }).click()
+  await expect(join).toHaveCount(0)
+  // Keep the original page alive so Chromium retains the dismiss handler's coverage.
+  const freshPage = await context.newPage()
+  await freshPage.goto("/dashboard")
+  await expect(freshPage.getByRole("heading", { name: "Welcome back, Ada" })).toBeVisible()
+  await expect(freshPage.getByRole("link", { name: "Join Slack", exact: true })).toHaveCount(0)
+})
+
+test("an email notification preference survives reload without changing other categories", async ({ page }) => {
+  await signIn(page, "applicant@example.com")
+  await expect(page).toHaveURL("/dashboard")
+  await page.goto("/dashboard/settings/notifications")
+  const network = page.getByRole("checkbox", { name: "Network activity by email" })
+  const applications = page.getByRole("checkbox", { name: "Job applications by email" })
+  await expect(network).toBeChecked()
+  await expect(applications).toBeChecked()
+  await network.uncheck()
+  await page.getByRole("button", { name: "Save", exact: true }).click()
+  await expect(page.getByText("Notification settings saved.")).toBeVisible()
+  await page.reload()
+  await expect(network).not.toBeChecked()
+  await expect(applications).toBeChecked()
+})
