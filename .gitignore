@@ -16,6 +16,10 @@
 !/log/.keep
 !/tmp/.keep
 
+# Playwright output
+/test-results/
+/coverage-e2e/
+
 # Ignore pidfiles, but keep the directory.
 /tmp/pids/*
 !/tmp/pids/
@@ -38,8 +42,6 @@
 !/app/assets/builds/.keep
 
 /node_modules
-/test-results/
-/coverage-e2e/
 !/.env
 !/.env.template
 !/.env.local.template
