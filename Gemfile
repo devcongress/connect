@@ -42,7 +42,8 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.2"
+gem "ruby-vips", require: false
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
@@ -83,7 +84,7 @@ gem "solid_errors", "~> 0.7.0"
 gem "litestream", "~> 0.14.0"
 
 # Outgoing mail in production [https://github.com/resend/resend-ruby]
-gem "resend", "~> 1.3"
+gem "resend", "~> 1.20"
 
 gem "rails_pulse", "~> 0.4.1"
 
