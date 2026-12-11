@@ -108,6 +108,28 @@ class ShowcaseTest < ActionDispatch::IntegrationTest
     assert mine
   end
 
+  test "the project owner can see and manage credits on their project" do
+    project = Showcase::Project.create!(owner: @ada, title: "Harbour")
+    credit = project.contributors.create!(profile: @kwame)
+    login_user(@ada.user)
+
+    get "/developer/ada/showcase/projects", params: {q: {search: "HARBOUR"}}
+    assert_response :success
+    assert_includes response.body, "Harbour"
+
+    credit_path = "/developer/ada/showcase/projects/#{project.id}/nested_contributors/#{credit.id}"
+    get credit_path
+    assert_response :success
+    assert_select "a[href='/@kwame']", text: "Kwame Mensah (@kwame)"
+
+    post "#{credit_path}/record_actions/confirm"
+    assert_response :forbidden
+    assert credit.reload.pending?
+
+    delete credit_path
+    assert_not Showcase::ProjectContributor.exists?(credit.id)
+  end
+
   test "project visibility follows the project and its owner's profile" do
     project = Showcase::Project.create!(owner: @ada, title: "Members thing", visibility: :members)
     get "/projects/#{project.slug}"

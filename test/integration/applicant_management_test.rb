@@ -49,6 +49,10 @@ class ApplicantManagementTest < ActionDispatch::IntegrationTest
     post "#{@base}/#{@application.id}/record_actions/rate", params: {interaction: {rating: "4"}}
     assert_equal 4, @application.reload.rating
 
+    post "#{@base}/#{@application.id}/record_actions/rate", params: {interaction: {rating: ""}}
+    assert_nil @application.reload.rating
+    assert_equal "Rating cleared.", flash[:notice]
+
     assert_enqueued_email_with Hiring::JobApplicationMailer, :status_changed,
       params: {job_application: @application, message: "Let's talk Tuesday."} do
       post "#{@base}/#{@application.id}/record_actions/update_status",
@@ -131,6 +135,36 @@ class ApplicantManagementTest < ActionDispatch::IntegrationTest
     post "#{@base}/bulk_actions/bulk_move", params: {ids: [@application.id, second.id], interaction: {status: "rejected"}}
     assert @application.reload.rejected?
     assert second.reload.rejected?
+  end
+
+  test "rating and stage actions report invalid legacy data without changing the application" do
+    @application.update_columns(cover_note: "x" * 5_001)
+    login_user(@recruiter)
+
+    {
+      rate: {rating: "4"},
+      update_status: {status: "reviewing"},
+      reject: {message: "Thanks for applying"}
+    }.each do |action, attributes|
+      post "#{@base}/#{@application.id}/record_actions/#{action}", params: {interaction: attributes}
+      assert_match(/too long/i, response.body)
+      assert @application.reload.submitted?
+      assert_nil @application.rating
+      assert_empty @application.notes.status_change
+    end
+  end
+
+  test "bulk moves roll back changes if one application is invalid" do
+    second = @job.job_applications.create!(profile: create_profile!(name: "Efua Asante"))
+    second.update_columns(cover_note: "x" * 5_001)
+    login_user(@recruiter)
+
+    post "#{@base}/bulk_actions/bulk_move", params: {ids: [@application.id, second.id], interaction: {status: "rejected"}}
+
+    assert_match(/too long/i, response.body)
+    assert @application.reload.submitted?
+    assert second.reload.submitted?
+    assert_empty @application.notes.status_change
   end
 
   test "CSV export lists the company's applicants with contact details" do

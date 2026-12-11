@@ -32,6 +32,25 @@ class CompanyTeamTest < ActionDispatch::IntegrationTest
     assert_select "a[href$=?]", "/record_actions/invite_user", count: 0
   end
 
+  test "a member cannot receive another invitation to the same company" do
+    login_user(@owner)
+    path = "/company/#{@company.slug}/company/record_actions/invite_user"
+    assert_no_difference("Invites::CompanyUserInvite.count") do
+      assert_no_enqueued_emails do
+        post path, params: {interaction: {email: @recruiter.email.upcase, role: "recruiter"}}
+      end
+    end
+    assert_match(/already.+member/i, response.body)
+  end
+
+  test "recruiters cannot edit the company profile" do
+    login_user(@recruiter)
+    patch "/company/#{@company.slug}/company", params: {company: {name: "Changed"}}
+
+    assert_response :forbidden
+    assert_equal "Acme Hiring", @company.reload.name
+  end
+
   test "owners can send, find, resend and cancel a team invitation" do
     login_user(@owner)
     invite_url = "/company/#{@company.slug}/company/record_actions/invite_user"

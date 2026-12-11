@@ -34,6 +34,19 @@ class HiringTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "admin job search finds posts by description" do
+    job = create_job!(company: @company, title: "Rails Engineer", description: "Build payment systems.")
+    decoy = create_job!(company: @company, title: "Frontend Engineer")
+    admin = Admin.create!(email: "admin@example.com", status: :verified, password_hash: BCrypt::Password.create("password123"))
+    login_as(admin, portal: :admin)
+
+    get "/admin/hiring/job_posts", params: {q: {search: "payment"}}
+
+    assert_response :success
+    assert_select "td", text: job.title
+    assert_select "td", text: decoy.title, count: 0
+  end
+
   test "companies post, publish and manage their jobs" do
     login_user(@recruiter)
 

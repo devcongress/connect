@@ -65,6 +65,14 @@ class SocialSignInTest < ActionDispatch::IntegrationTest
     assert_enqueued_email_with Rodauth::UserMailer, :welcome, args: [:user, user.id]
   end
 
+  test "an invalid social handle falls back to the email-based suggestion" do
+    mock(:github, uid: "99", email: "fresh@example.com", info: {name: "Fresh User", nickname: "not a handle!"})
+    sign_in_with(:github)
+
+    follow_redirect! while response.redirect?
+    assert_select "input[name='onboarding[handle]'][value='fresh']"
+  end
+
   test "an unverified Google email is refused" do
     create_user!(email: "victim@example.com")
     mock(:google, uid: "g-2", email: "victim@example.com", extra: {raw_info: {email_verified: false}})

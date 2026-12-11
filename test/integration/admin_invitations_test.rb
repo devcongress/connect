@@ -69,6 +69,16 @@ class AdminInvitationsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "resending too soon reports that an invitation was already sent" do
+    login_as(verified_admin, portal: :admin)
+    post INVITE_PATH, params: {interaction: {email: "new-admin@example.com", role: "admin"}}
+    invitee = Admin.find_by!(email: "new-admin@example.com")
+
+    assert_no_enqueued_emails { post "/admin/admins/#{invitee.id}/record_actions/resend_invite" }
+    assert invitee.reload.unverified?
+    assert_match(/recently|already/i, response.body)
+  end
+
   private
 
   def verified_admin
