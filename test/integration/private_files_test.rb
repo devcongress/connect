@@ -43,6 +43,16 @@ class PrivateFilesTest < ActionDispatch::IntegrationTest
     assert_empty @profile.job_applications
   end
 
+  test "plain text named as a Word file is rejected without a server error" do
+    login_user(@profile.user)
+    document = Rack::Test::UploadedFile.new(StringIO.new("plain text"), "application/msword", original_filename: "cv.doc")
+
+    post "/developer/kwame/hiring/job_posts/#{@job.id}/record_actions/apply", params: {interaction: {resume: document}}
+
+    assert_match(/must be a PDF or Word document/i, response.body)
+    assert_empty @profile.job_applications
+  end
+
   test "files are only served through signed, expiring links" do
     application = @job.job_applications.new(profile: @profile)
     application.resume = Rack::Test::UploadedFile.new(file_fixture("cv.pdf"), "application/pdf")
@@ -63,5 +73,19 @@ class PrivateFilesTest < ActionDispatch::IntegrationTest
       get "/files/#{token}"
       assert_response :not_found
     end
+  end
+
+  test "a Word CV is downloaded rather than displayed inline" do
+    # Minimal binary signature for a Word 6.0 document.
+    word = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1".b.ljust(2080, "\x00") + "Microsoft Word 6.0 Document"
+    document = Rack::Test::UploadedFile.new(StringIO.new(word), "application/msword", original_filename: "cv.doc")
+    application = @job.job_applications.new(profile: @profile, resume: document)
+    application.save!
+
+    get "/files/#{PrivateFilesHelper.token_for(application.resume.attachment)}"
+
+    assert_response :success
+    assert_equal "application/msword", response.media_type
+    assert_match(/\Aattachment;.*cv\.doc/, response.headers["Content-Disposition"])
   end
 end

@@ -72,6 +72,18 @@ class SlackClientTest < ActiveSupport::TestCase
     Slack.jobs_channel = nil
   end
 
+  test "setting a bot token enables and memoizes a Slack client" do
+    token = ENV["SLACK_BOT_TOKEN"]
+    ENV["SLACK_BOT_TOKEN"] = "xoxb-test"
+    Slack.client = nil
+
+    assert_instance_of Slack::Client, Slack.client
+    assert_same Slack.client, Slack.client
+  ensure
+    ENV["SLACK_BOT_TOKEN"] = token
+    Slack.client = nil
+  end
+
   test "escape and url" do
     assert_equal "R&amp;D &lt;Lead&gt;", Slack.escape("R&D <Lead>")
     assert_match %r{\Ahttps?://example.com(:\d+)?/jobs/1\z}, Slack.url("/jobs/1")

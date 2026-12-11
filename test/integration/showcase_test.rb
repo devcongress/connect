@@ -170,6 +170,14 @@ class ShowcaseTest < ActionDispatch::IntegrationTest
     assert_equal "harbour", first.reload.slug
   end
 
+  test "project validation keeps an explicit slug and rejects a missing title" do
+    project = Showcase::Project.new(owner: @ada, title: "New title", slug: "chosen-slug")
+    assert project.valid?
+    assert_equal "chosen-slug", project.slug
+    assert_not Showcase::Project.new(owner: @ada).valid?
+    assert_not Showcase::Project.new.owned_by?(@ada.user)
+  end
+
   test "project search finds skill matches and shows ongoing and completed projects" do
     ongoing = Showcase::Project.create!(owner: @ada, title: "💎", summary: "Ruby libraries",
       started_on: Date.new(2025, 1, 1), visibility: :everyone)

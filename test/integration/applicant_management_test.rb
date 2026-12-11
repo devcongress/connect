@@ -128,6 +128,12 @@ class ApplicantManagementTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Ama Boateng"
   end
 
+  test "applicant rating filter leaves the relation alone when no rating is provided" do
+    scope = @job.job_applications.all
+
+    assert_same scope, Hiring::MinimumRatingFilter.new(key: :rating).apply(scope)
+  end
+
   test "bulk move rejects several applicants at once" do
     second = @job.job_applications.create!(profile: create_profile!(name: "Efua Asante"))
     login_user(@recruiter)

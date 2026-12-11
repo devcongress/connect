@@ -148,6 +148,14 @@ class NetworkTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "You&#39;re now connected with Kwame Mensah."
   end
 
+  test "connection-only contact details stay private for guests" do
+    get "/@kwame"
+
+    assert_response :success
+    assert_not_includes response.body, "kwame@example.com"
+    assert_not @kwame.connected_to?(@kwame)
+  end
+
   test "following emails once a week per pair at most" do
     Rails.cache.clear
     with_memory_cache do
