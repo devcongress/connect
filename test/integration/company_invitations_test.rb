@@ -60,4 +60,34 @@ class CompanyInvitationsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert @invite.reload.pending?
   end
+
+  test "an existing account can accept its invitation after signing in" do
+    account = create_user!(email: @invite.email)
+    get company_user_invitation_path(token: @invite.token)
+    login_as(account, portal: :user)
+    assert_response :success
+    assert_select "a[href=?]", company_user_invitation_path(token: @invite.token), text: "View Invitation"
+
+    get company_user_invitation_path(token: @invite.token)
+    assert_response :success
+    assert_select "form[action=?]", accept_company_user_invitation_path(token: @invite.token)
+
+    post accept_company_user_invitation_path(token: @invite.token)
+    assert_response :redirect
+    assert @invite.reload.accepted?
+    assert_equal account, @invite.user
+    assert @company.company_users.find_by!(user: account).recruiter?
+  end
+
+  test "skipping the welcome prompt leaves the invitation pending" do
+    account = create_user!(email: @invite.email)
+    get company_user_invitation_path(token: @invite.token)
+    login_as(account, portal: :user)
+
+    assert_no_difference("CompanyUser.count") { delete invites_welcome_skip_path }
+
+    assert_response :redirect
+    assert @invite.reload.pending?
+    assert_nil @invite.user
+  end
 end
