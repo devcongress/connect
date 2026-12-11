@@ -75,12 +75,11 @@ jobs:
       - name: Run tests
         env:
           RAILS_ENV: test
-          COVERAGE: "1"
           # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
           # REDIS_URL: redis://localhost:6379/0
         run: |
           bin/rails db:test:prepare
-          bin/rails test
+          COVERAGE=1 bin/rails test
 
       - name: Upload Ruby coverage
         uses: actions/upload-artifact@v7
