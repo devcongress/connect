@@ -219,6 +219,31 @@ class PublicSiteTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "job filters each exclude postings that differ only on that filter" do
+    attributes = {
+      description: "Build distributed systems.", employment_type: :part_time,
+      seniority: :senior, country: "Ghana", remote_ok: true
+    }
+    matching_job = create_job!(company: @company, title: "Matching Role", **attributes)
+    filters = [
+      [{q: "DISTRIBUTED SYSTEMS"}, {description: "Build web interfaces."}],
+      [{type: "part_time"}, {employment_type: :full_time}],
+      [{seniority: "senior"}, {seniority: :junior}],
+      [{country: "Ghana"}, {country: "Nigeria"}],
+      [{remote: "1"}, {remote_ok: false}]
+    ]
+
+    filters.each_with_index do |(params, difference), index|
+      decoy = create_job!(company: @company, title: "Other Role #{index}", **attributes.merge(difference))
+
+      get("/jobs", params:)
+
+      assert_response :success
+      assert_select "a[href=?]", public_job_path(matching_job)
+      assert_select "a[href=?]", public_job_path(decoy), count: 0
+    end
+  end
+
   test "members see members-only jobs and the right way to apply" do
     user = create_user!
     login_user(user)
