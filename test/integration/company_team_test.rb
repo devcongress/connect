@@ -30,4 +30,48 @@ class CompanyTeamTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href$=?]", "/record_actions/invite_user", count: 0
   end
+
+  test "owners can update and remove other team memberships" do
+    login_user(@owner)
+    membership = @company.company_users.find_by!(user: @recruiter)
+    team_path = "/company/#{@company.slug}/company_users"
+
+    get team_path
+    assert_response :success
+    assert_includes response.body, @recruiter.email
+
+    patch "#{team_path}/#{membership.id}", params: {company_user: {role: "owner"}}
+    assert membership.reload.owner?
+
+    assert_difference("CompanyUser.count", -1) { delete "#{team_path}/#{membership.id}" }
+    assert @company.company_users.find_by!(user: @owner).owner?
+  end
+
+  test "owners cannot demote or remove their own membership" do
+    login_user(@owner)
+    membership = @company.company_users.find_by!(user: @owner)
+    path = "/company/#{@company.slug}/company_users/#{membership.id}"
+
+    patch path, params: {company_user: {role: "recruiter"}}
+    assert_response :forbidden
+    assert membership.reload.owner?
+
+    assert_no_difference("CompanyUser.count") { delete path }
+    assert_response :forbidden
+  end
+
+  test "recruiters cannot create memberships directly or change another member's role" do
+    login_user(@recruiter)
+    team_path = "/company/#{@company.slug}/company_users"
+    owner_membership = @company.company_users.find_by!(user: @owner)
+
+    assert_no_difference("CompanyUser.count") do
+      post team_path, params: {company_user: {role: "owner", user_id: create_user!.id}}
+    end
+    assert_response :forbidden
+
+    patch "#{team_path}/#{owner_membership.id}", params: {company_user: {role: "recruiter"}}
+    assert_response :forbidden
+    assert owner_membership.reload.owner?
+  end
 end
