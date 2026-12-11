@@ -63,7 +63,11 @@ class ShowcaseTest < ActionDispatch::IntegrationTest
     login_user(@kwame.user)
     get "/developer/kwame/showcase/projects/#{project.id}"
     assert_response :not_found
+    get "/developer/kwame/showcase/project_contributors/#{credit.id}"
+    assert_response :success
+    assert_select "a[href='/projects/trotro-times']", text: "Trotro Times"
     patch "/developer/kwame/showcase/project_contributors/#{credit.id}", params: {showcase_project_contributor: {role: "Owner"}}
+    assert_response :forbidden
     assert_nil credit.reload.role
 
     post "/developer/kwame/showcase/project_contributors/#{credit.id}/record_actions/decline"

@@ -153,6 +153,12 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "input[type=radio][name='developers_profile[visibility]'][value=everyone][checked]"
 
+    assert_no_difference("Developers::Profile.count") do
+      post "/setup/developer", params: {developers_profile: {first_name: "", handle: "grace", visibility: "hidden"}}
+    end
+    assert_response :unprocessable_entity
+    assert_select "form[action='/setup/developer']"
+
     post "/setup/developer", params: {developers_profile: {first_name: "Grace", other_names: "Hopper", handle: "grace", visibility: "hidden"}}
     assert_redirected_to "/developer/grace"
     assert_predicate @user.reload.developer_profile, :visible_to_hidden?
