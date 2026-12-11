@@ -19,8 +19,10 @@ class NotificationDmsTest < ActiveJob::TestCase
     assert_equal "Ama Owusu followed you on DevCongress Connect", dm.text
     assert_equal Slack.url("/@#{@ama.handle}"), button_url(dm)
 
+    @ama.update!(headline: "Payments engineer")
     Network::Follow.create!(follower: @kofi, followee: @ama)
     assert_equal "You're now connected with Ama Owusu", dm.text
+    assert_includes dm.blocks.first.dig(:text, :text), "Payments engineer"
   end
 
   test "application received and status changed" do
@@ -33,12 +35,17 @@ class NotificationDmsTest < ActiveJob::TestCase
     assert_equal owner, received.recipient
     assert_equal "New applicant for Rails Engineer: Kofi Boateng", received.text
     assert_equal Slack.url(received.company_portal_application_path(company, application)), button_url(received)
+    @kofi.update!(headline: "Backend engineer")
+    assert_includes received.blocks.first.dig(:text, :text), "Backend engineer"
 
     application.update!(status: :shortlisted)
     changed = Hiring::ApplicationStatusChangedDm.new(job_application: application, message: "Free Tuesday?")
     assert_equal @kofi.user, changed.recipient
     assert_equal "You're on the shortlist for Rails Engineer", changed.text
     assert(changed.blocks.any? { it.dig(:text, :text)&.include?("> Free Tuesday?") })
+
+    application.update!(status: :hired)
+    assert_equal "Acme wants to hire you", changed.text
 
     multi = Hiring::ApplicationStatusChangedDm.new(job_application: application, message: "Line one\nLine two")
     assert(multi.blocks.any? { it.dig(:text, :text)&.include?("> Line one\n> Line two") })
@@ -59,6 +66,7 @@ class NotificationDmsTest < ActiveJob::TestCase
     confirmed = Showcase::CreditConfirmedDm.new(contributor: credit)
     assert_equal @ama.user, confirmed.recipient
     assert_equal "Kofi Boateng confirmed they worked on Trotro Times", confirmed.text
+    assert_equal Slack.url("/developer/#{@ama.handle}/showcase/projects/#{project.id}"), button_url(confirmed)
   end
 
   test "user-controlled values are escaped in text and blocks" do

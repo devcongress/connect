@@ -116,10 +116,23 @@ class NetworkTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Kwame Mensah"
     assert_not_includes response.body, "Secret Squirrel"
 
+    get "/developer/ada/network?tab=following"
+    assert_includes response.body, "Kwame Mensah"
+    assert_not_includes response.body, "Secret Squirrel"
+
     # Grace is followed by a connection, so she's suggested.
     get "/developer/ada/network?tab=suggestions"
     assert_includes response.body, "Grace Hopper"
     assert_equal [grace], @ada.suggested_profiles.to_a
+  end
+
+  test "following someone back announces the new connection" do
+    @kwame.outgoing_follows.create!(followee: @ada)
+    login_user(@ada.user)
+    post "/@kwame/follow"
+    follow_redirect!
+
+    assert_includes response.body, "You&#39;re now connected with Kwame Mensah."
   end
 
   test "following emails once a week per pair at most" do

@@ -363,6 +363,12 @@ class PublicSiteTest < ActionDispatch::IntegrationTest
     assert_includes response.headers["Cache-Control"], "immutable"
   end
 
+  test "a company without a logo has no public logo image" do
+    get public_company_logo_path(slug: @company.slug)
+
+    assert_response :not_found
+  end
+
   test "the landing page only shows what the viewer can see" do
     get "/"
     assert_includes response.body, "Pat Public"
