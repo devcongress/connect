@@ -346,10 +346,11 @@ class PublicSiteTest < ActionDispatch::IntegrationTest
   end
 
   test "company logos are shown on profiles and served from a public image endpoint" do
-    @company.logo = Rack::Test::UploadedFile.new(
-      Rails.root.join("app/assets/images/brand/devcongress-dev-square.png"), "image/png"
-    )
+    image = Rails.root.join("app/assets/images/brand/devcongress-dev-square.png")
+    @company.logo = Rack::Test::UploadedFile.new(image, "image/png")
     @company.save!
+
+    assert_equal public_company_logo_path(slug: @company.slug, v: @company.logo_attachment.updated_at.to_i), @company.logo.url
 
     get "/companies/acme-labs"
     assert_select "img[alt='Acme Labs logo'][src^='/companies/acme-labs/logo?v=']"

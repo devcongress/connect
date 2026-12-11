@@ -62,6 +62,21 @@ class CompanyTeamTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "owners cannot cancel or resend another company's invitations" do
+    other_owner = create_user!
+    other_company = create_company!(owner: other_owner)
+    invite = Invites::CompanyUserInvite.create!(company: other_company, invited_by: other_owner,
+      email: "other-team@example.com", role: :recruiter)
+    login_user(@owner)
+
+    path = "/company/#{@company.slug}/invites/company_user_invites/#{invite.id}/record_actions"
+    assert_no_enqueued_emails { post "#{path}/resend" }
+    assert_response :not_found
+    post "#{path}/cancel"
+    assert_response :not_found
+    assert invite.reload.pending?
+  end
+
   test "owners can update and remove other team memberships" do
     login_user(@owner)
     membership = @company.company_users.find_by!(user: @recruiter)
