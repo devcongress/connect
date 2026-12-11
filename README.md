@@ -21,6 +21,10 @@ bin/rails test
 bundle exec standardrb
 ```
 
+Run the Playwright browser tests with `yarn playwright install chromium` (once)
+and `yarn test:e2e`. Playwright builds the assets and starts a test Rails server
+at `http://127.0.0.1:3100`.
+
 ## Where things are
 
 | Path | What |

@@ -3,11 +3,13 @@
   "private": true,
   "packageManager": "yarn@4.18.1",
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "esbuild": "^0.28.2"
   },
   "scripts": {
     "build": "esbuild app/javascript/*.* --bundle --sourcemap --format=esm --outdir=app/assets/builds --public-path=/assets",
-    "build:css": "postcss ./app/assets/stylesheets/application.tailwind.css -o ./app/assets/builds/application.css"
+    "build:css": "postcss ./app/assets/stylesheets/application.tailwind.css -o ./app/assets/builds/application.css",
+    "test:e2e": "playwright test"
   },
   "resolutions": {
     "@tailwindcss/typography/postcss-selector-parser": "^6.1.5"

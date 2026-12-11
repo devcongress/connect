@@ -38,6 +38,7 @@
 !/app/assets/builds/.keep
 
 /node_modules
+/test-results/
 !/.env
 !/.env.template
 !/.env.local.template

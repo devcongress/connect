@@ -72,6 +72,12 @@ jobs:
       - name: Install JavaScript dependencies
         run: yarn install --immutable
 
+      - name: Install Playwright Chromium
+        run: yarn playwright install --with-deps chromium
+
+      - name: Run browser tests
+        run: yarn test:e2e
+
       - name: Run tests
         env:
           RAILS_ENV: test
