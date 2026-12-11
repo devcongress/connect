@@ -1,0 +1,26 @@
+require_relative "../support/accounts"
+
+abort "Playwright fixtures require an isolated test database" unless Rails.env.test? &&
+  File.expand_path(ActiveRecord::Base.connection_db_config.database).start_with?(Rails.root.join("tmp/playwright-db.").to_s)
+
+accounts = Object.new.extend(AccountsTestHelper)
+accounts.create_user!(email: "new-developer@example.com")
+accounts.create_user!(email: "new-recruiter@example.com")
+accounts.create_user!(email: "invitee@example.com")
+applicant = accounts.create_user!(email: "applicant@example.com")
+ada = accounts.create_profile!(user: applicant, name: "Ada Browser", handle: "ada-browser", visibility: :everyone)
+developer = accounts.create_user!(email: "developer@example.com")
+kwame = accounts.create_profile!(user: developer, name: "Kwame Browser", handle: "kwame-browser", visibility: :everyone)
+kwame.profile_skills.create!(skill: Skill.find_or_create_by!(name: "Ruby"))
+kwame.update!(contact_email: "kwame-contact@example.com", contact_visibility: :connections)
+project = Showcase::Project.create!(owner: kwame, title: "Browser Toolkit", visibility: :everyone)
+project.contributors.create!(profile: ada, role: "Testing")
+recruiter = accounts.create_user!(email: "recruiter@example.com")
+company = accounts.create_company!(owner: recruiter, name: "Browser Labs")
+company.company_user_invites.create!(email: "invitee@example.com", role: :recruiter, invited_by: recruiter, token: "playwright-invite")
+company.company_user_invites.create!(email: "signup-recruiter@example.com", role: :recruiter, invited_by: recruiter, token: "playwright-signup")
+company.company_user_invites.create!(email: "expired-recruiter@example.com", role: :recruiter, invited_by: recruiter, token: "playwright-expired", expires_at: 1.day.ago)
+company.company_user_invites.create!(email: "pending-recruiter@example.com", role: :recruiter, invited_by: recruiter, token: "playwright-pending")
+accounts.create_job!(company:, title: "Remote Rails Engineer", remote_ok: true)
+accounts.create_job!(company:, title: "On-site Rails Engineer", remote_ok: false)
+accounts.create_job!(company:, title: "Members-only Rails Engineer", visibility: :members)

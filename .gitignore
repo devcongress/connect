@@ -39,6 +39,7 @@
 
 /node_modules
 /test-results/
+/coverage-e2e/
 !/.env
 !/.env.template
 !/.env.local.template

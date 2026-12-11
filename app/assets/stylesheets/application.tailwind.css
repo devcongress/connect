@@ -248,15 +248,13 @@ body {
   .dc-btn:not(:disabled):hover { box-shadow: var(--dc-shadow); transform: translate(-2px, -2px); }
   .dc-btn:not(:disabled):active { box-shadow: none; transform: translate(0); }
   .dc-btn-primary { background: var(--dc-pink); color: #fff; }
-  .dc-btn-yellow { background: var(--dc-yellow); color: var(--dc-black); }
   .dc-btn-outline { background: transparent; color: var(--dc-black); }
   .dc-btn-outline:hover { background: var(--dc-white); }
   .dc-btn-white { background: var(--dc-white); color: var(--dc-black); }
   .dc-btn-sm { padding-inline: 1rem; }
   .dc-btn-lg { padding: 1rem 4rem; font-size: 1.125rem; }
-  .dc-btn-xl { padding: 1.5rem 6rem; font-size: 1.125rem; }
   @media (width <= 640px) {
-    .dc-btn-lg, .dc-btn-xl { width: min(100%, 19rem); min-height: 46px; padding: 0.75rem 2rem; font-size: 1rem; }
+    .dc-btn-lg { width: min(100%, 19rem); min-height: 46px; padding: 0.75rem 2rem; font-size: 1rem; }
   }
 
   /* Cards: white, ink border; linked cards lift on hover. */

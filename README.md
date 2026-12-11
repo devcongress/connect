@@ -21,9 +21,17 @@ bin/rails test
 bundle exec standardrb
 ```
 
+## Testing
+
 Run the Playwright browser tests with `yarn playwright install chromium` (once)
 and `yarn test:e2e`. Playwright builds the assets and starts a test Rails server
-at `http://127.0.0.1:3100`.
+at `http://127.0.0.1:3100` with a fresh SQLite database.
+
+Run `yarn test:e2e:coverage` to generate `coverage-e2e/index.html` and
+`coverage-e2e/coverage-report.json`. The report maps Chromium execution back to
+`app/javascript/`, including files that were never loaded. CI uploads it as
+`browser-coverage`. See [Feature scenario coverage](docs/TEST_SCENARIOS.md) for
+which behaviors Playwright and Rails tests verify and where browser gaps remain.
 
 ## Where things are
 

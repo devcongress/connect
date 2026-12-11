@@ -76,7 +76,14 @@ jobs:
         run: yarn playwright install --with-deps chromium
 
       - name: Run browser tests
-        run: yarn test:e2e
+        run: yarn test:e2e:coverage
+
+      - name: Upload browser JavaScript coverage
+        if: ${{ !cancelled() && hashFiles('coverage-e2e/index.html') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-coverage
+          path: coverage-e2e/
 
       - name: Run tests
         env:
