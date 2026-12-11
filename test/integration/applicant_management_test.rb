@@ -90,6 +90,40 @@ class ApplicantManagementTest < ActionDispatch::IntegrationTest
     assert @application.reload.withdrawn?
   end
 
+  test "the board records moves to shortlisted, hired and back to new" do
+    login_user(@recruiter)
+
+    %w[shortlisted hired submitted].each do |stage|
+      from = @application.reload.status
+      post "#{@base}/#{@application.id}/kanban_move", params: {from_column: from, to_column: stage, to_index: 0},
+        headers: {"Accept" => "text/vnd.turbo-stream.html"}
+
+      assert_equal stage, @application.reload.status
+      change = @application.notes.status_change.last
+      assert_equal [from, stage, @recruiter], [change.from_status, change.to_status, change.author]
+    end
+  end
+
+  test "the minimum rating filter includes higher ratings and omits unrated applicants" do
+    @application.update!(rating: 4)
+    @job.job_applications.create!(profile: create_profile!(name: "Efua Asante"), rating: 5)
+    @job.job_applications.create!(profile: create_profile!(name: "Kofi Mensah"), rating: 3)
+    @job.job_applications.create!(profile: create_profile!(name: "Ama Boateng"))
+    login_user(@recruiter)
+
+    get @base, params: {view: "table", q: {rating: {value: ""}}}
+    assert_response :success
+    assert_includes response.body, "Ama Boateng"
+    assert_includes response.body, "Kofi Mensah"
+
+    get @base, params: {view: "table", q: {rating: {value: "4"}}}
+    assert_response :success
+    assert_includes response.body, "Kwame Mensah"
+    assert_includes response.body, "Efua Asante"
+    assert_not_includes response.body, "Kofi Mensah"
+    assert_not_includes response.body, "Ama Boateng"
+  end
+
   test "bulk move rejects several applicants at once" do
     second = @job.job_applications.create!(profile: create_profile!(name: "Efua Asante"))
     login_user(@recruiter)

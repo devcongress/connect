@@ -92,6 +92,13 @@ class NetworkTest < ActionDispatch::IntegrationTest
     assert_includes endorsement.errors.full_messages, "You can't endorse your own skills"
   end
 
+  test "network records reject self-follows even outside the public controller" do
+    follow = @ada.outgoing_follows.new(followee: @ada)
+
+    assert_not follow.valid?
+    assert_includes follow.errors[:followee], "can't be yourself"
+  end
+
   test "the network page lists connections, followers and suggestions" do
     grace = create_profile!(name: "Grace Hopper", handle: "grace", visibility: :members)
     hidden = create_profile!(name: "Secret Squirrel", handle: "secret", visibility: :hidden)

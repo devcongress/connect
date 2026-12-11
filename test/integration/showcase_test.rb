@@ -143,4 +143,43 @@ class ShowcaseTest < ActionDispatch::IntegrationTest
     first.update!(title: "Harbour v2")
     assert_equal "harbour", first.reload.slug
   end
+
+  test "project search finds skill matches and shows ongoing and completed projects" do
+    ongoing = Showcase::Project.create!(owner: @ada, title: "💎", summary: "Ruby libraries",
+      started_on: Date.new(2025, 1, 1), visibility: :everyone)
+    completed = Showcase::Project.create!(owner: @kwame, title: "Harbour", skills: [@ruby],
+      started_on: Date.new(2025, 1, 1), ended_on: Date.new(2025, 3, 1), visibility: :everyone)
+    Showcase::Project.create!(owner: @ada, title: "Ruby draft", visibility: :hidden)
+    Showcase::Project.create!(owner: @ada, title: "Other project", visibility: :everyone)
+
+    assert_equal "project", ongoing.slug
+    get "/projects", params: {q: " RUBY "}
+    assert_response :success
+    assert_select "a[href='/projects/project']", text: /Ongoing/
+    assert_select "a[href='/projects/harbour']", text: /Shipped/
+    assert_not_includes response.body, "Ruby draft"
+    assert_not_includes response.body, "Other project"
+
+    get "/projects/#{ongoing.slug}"
+    assert_includes response.body, "Jan 2025 – Present"
+    get "/projects/#{completed.slug}"
+    assert_includes response.body, "Jan 2025 – Mar 2025"
+  end
+
+  test "confirming a credit twice keeps the original confirmation and sends one email" do
+    project = Showcase::Project.create!(owner: @ada, title: "Harbour")
+    blank_credit = project.contributors.new(handle: " ")
+    assert_not blank_credit.valid?
+    assert_includes blank_credit.errors[:handle], "can't be blank"
+    assert_equal "Contributor", blank_credit.to_label
+
+    credit = project.contributors.create!(profile: @kwame)
+    assert_enqueued_emails(1) { credit.confirm! }
+    confirmed_at = credit.reload.confirmed_at
+
+    travel 1.day do
+      assert_no_enqueued_emails { credit.confirm! }
+    end
+    assert_equal confirmed_at, credit.reload.confirmed_at
+  end
 end
