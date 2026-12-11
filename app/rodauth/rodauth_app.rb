@@ -11,14 +11,13 @@ class RodauthApp < Rodauth::Rails::App
     r.rodauth(:admin)
     r.rodauth(:user)
 
-    # plugin route configuration
-    if r.path.start_with?("/admin_dashboard")
-      rodauth(:admin).load_memory # autologin remembered admins
+    # Restore only the account for the portal being visited.
+    case r.path.split("/", 3)[1]
+    when "admin", "manage"
+      rodauth(:admin).load_memory
+    when "dashboard", "company", "developer"
+      rodauth(:user).load_memory
     end
-    if r.path.start_with?("/user_dashboard")
-      rodauth(:user).load_memory # autologin remembered users
-    end
-    # rodauth.load_memory # autologin remembered users
 
     # ==> Authenticating requests
     # Call `rodauth.require_account` for requests that you want to

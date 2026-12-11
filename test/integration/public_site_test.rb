@@ -369,6 +369,16 @@ class PublicSiteTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "a logo on an unsaved company does not point to the public endpoint" do
+    draft = Company.new(name: "Draft company")
+    image = Rails.root.join("app/assets/images/brand/devcongress-dev-square.png")
+    draft.logo = Rack::Test::UploadedFile.new(image, "image/png")
+
+    assert_nil CompanyLogoUploader::Attacher.new.url
+    assert_not draft.logo.url.to_s.start_with?("/companies/")
+    assert draft.logo.attached?
+  end
+
   test "the landing page only shows what the viewer can see" do
     get "/"
     assert_includes response.body, "Pat Public"

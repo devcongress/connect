@@ -117,7 +117,12 @@ class ShowcaseTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Harbour"
 
-    credit_path = "/developer/ada/showcase/projects/#{project.id}/nested_contributors/#{credit.id}"
+    credits_path = "/developer/ada/showcase/projects/#{project.id}/nested_contributors"
+    get credits_path
+    assert_response :success
+    assert_includes response.body, "Kwame Mensah"
+
+    credit_path = "#{credits_path}/#{credit.id}"
     get credit_path
     assert_response :success
     assert_select "a[href='/@kwame']", text: "Kwame Mensah (@kwame)"
@@ -125,6 +130,9 @@ class ShowcaseTest < ActionDispatch::IntegrationTest
     post "#{credit_path}/record_actions/confirm"
     assert_response :forbidden
     assert credit.reload.pending?
+
+    patch credit_path, params: {showcase_project_contributor: {role: "Maintainer"}}
+    assert_equal "Maintainer", credit.reload.role
 
     delete credit_path
     assert_not Showcase::ProjectContributor.exists?(credit.id)

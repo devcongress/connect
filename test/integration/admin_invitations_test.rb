@@ -69,6 +69,14 @@ class AdminInvitationsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "the resend interaction rejects a verified admin even if called directly" do
+    admin = verified_admin
+    interaction = Admin::ResendInviteInteraction.new(view_context: nil, resource: admin)
+
+    assert_no_enqueued_emails { assert interaction.call.failure? }
+    assert admin.reload.verified?
+  end
+
   test "resending too soon reports that an invitation was already sent" do
     login_as(verified_admin, portal: :admin)
     post INVITE_PATH, params: {interaction: {email: "new-admin@example.com", role: "admin"}}

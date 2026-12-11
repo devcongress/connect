@@ -51,6 +51,25 @@ class CompanyTeamTest < ActionDispatch::IntegrationTest
     assert_equal "Acme Hiring", @company.reload.name
   end
 
+  test "company and membership policies deny updates when the actor has no membership" do
+    outsider = create_user!
+    membership = @company.company_users.find_by!(user: @recruiter)
+    context = {user: outsider, entity_scope: @company}
+
+    assert_not CompanyPortal::CompanyPolicy.new(@company, **context).update?
+    policy = CompanyPortal::CompanyUserPolicy.new(membership, **context)
+    assert_not policy.update?
+    assert_not policy.destroy?
+  end
+
+  test "a company without a founding year still has a details page" do
+    login_user(@owner)
+    get "/company/#{@company.slug}/company"
+
+    assert_response :success
+    assert_includes response.body, @company.name
+  end
+
   test "owners can send, find, resend and cancel a team invitation" do
     login_user(@owner)
     invite_url = "/company/#{@company.slug}/company/record_actions/invite_user"
@@ -70,6 +89,10 @@ class CompanyTeamTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, email
     assert_not_includes response.body, "other@example.com"
+
+    get "#{base}/#{invite.id}"
+    assert_response :success
+    assert_includes response.body, email
 
     path = "#{base}/#{invite.id}/record_actions"
     assert_enqueued_emails(1) { post "#{path}/resend" }
@@ -102,6 +125,10 @@ class CompanyTeamTest < ActionDispatch::IntegrationTest
     team_path = "/company/#{@company.slug}/company_users"
 
     get team_path
+    assert_response :success
+    assert_includes response.body, @recruiter.email
+
+    get "#{team_path}/#{membership.id}"
     assert_response :success
     assert_includes response.body, @recruiter.email
 

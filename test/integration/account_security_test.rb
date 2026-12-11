@@ -82,6 +82,64 @@ class AccountSecurityTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "remember cookies restore only the matching portal after the session ends" do
+    user = create_profile!.user
+    admin = create_admin!
+    post "/users/login", params: {email: user.email, password: "password123", remember: "remember"}
+    user_cookie = cookies["_user_remember"]
+    post "/admins/login", params: {email: admin.email, password: "password123", remember: "remember"}
+    admin_cookie = cookies["_admin_remember"]
+    assert user_cookie.present?
+    assert admin_cookie.present?
+
+    reset!
+    cookies["_user_remember"] = user_cookie
+    get "/admin/"
+    assert_redirected_to "/admins/login"
+    get "/dashboard/"
+    assert_response :success
+
+    reset!
+    cookies["_admin_remember"] = admin_cookie
+    get "/dashboard/"
+    assert_redirected_to "/users/login"
+    get "/admin/"
+    assert_response :success
+  end
+
+  test "a remembered admin still has to complete their second factor" do
+    admin = create_admin!
+    post "/admins/login", params: {email: admin.email, password: "password123", remember: "remember"}
+    cookie = cookies["_admin_remember"]
+    assert cookie.present?
+    ActiveRecord::Base.connection.execute("INSERT INTO admin_otp_keys (id, key) VALUES (#{admin.id}, 'JBSWY3DPEHPK3PXP')")
+
+    reset!
+    cookies["_admin_remember"] = cookie
+    get "/admin/"
+
+    assert_redirected_to "/admins/multifactor-auth"
+  end
+
+  test "a locked administrator can request the unlock email and use its link" do
+    admin = create_admin!
+    RodauthApp.rodauth(:admin).lock_account(account_id: admin.id)
+    mail = capture_emails do
+      post "/admins/unlock-account-request", params: {email: admin.email}
+    end.sole
+    assert_equal [admin.email], mail.to
+    link = mail.text_part.decoded.lines.find { |line| line.include?("/admins/unlock-account?") }.strip
+
+    get URI.parse(link).request_uri
+    follow_redirect! while response.redirect?
+    assert_select "form[action='/admins/unlock-account']"
+    post "/admins/unlock-account", params: {password: "password123"}
+
+    login_as(admin, portal: :admin)
+    get "/admin/"
+    assert_response :success
+  end
+
   private
 
   def create_admin!

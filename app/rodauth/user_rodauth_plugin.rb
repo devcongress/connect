@@ -2,6 +2,31 @@ require "sequel/core"
 require Rails.root.join("lib/omniauth/strategies/slack_openid").to_s
 
 class UserRodauthPlugin < RodauthPlugin
+  def self.configure_social_providers(auth, settings: ENV)
+    google_id, google_secret = settings.values_at("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET")
+    if google_id.present? && google_secret.present?
+      auth.omniauth_provider :google_oauth2, google_id, google_secret, name: :google, scope: "email,profile"
+    end
+
+    github_id, github_secret = settings.values_at("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET")
+    if github_id.present? && github_secret.present?
+      auth.omniauth_provider :github, github_id, github_secret, scope: "read:user,user:email"
+    end
+
+    slack_id, slack_secret, slack_team = settings.values_at("SLACK_CLIENT_ID", "SLACK_CLIENT_SECRET", "SLACK_TEAM_ID")
+    if slack_id.present? && slack_secret.present? && slack_team.present?
+      auth.omniauth_provider :slack_openid, slack_id, slack_secret, name: :slack, team: slack_team
+    end
+  end
+
+  def self.verified_provider_email?(provider, email, extra)
+    case provider.to_s
+    when "google", "slack" then [true, "true"].include?(extra.dig("raw_info", "email_verified"))
+    when "github" then email.present?
+    else false
+    end
+  end
+
   configure do
     # This block is running inside of
     #   plugin :rodauth do
@@ -20,16 +45,7 @@ class UserRodauthPlugin < RodauthPlugin
     # to register with the provider: <RAILS_DEFAULT_URL>/users/auth/google/callback,
     # <RAILS_DEFAULT_URL>/users/auth/github/callback and
     # <RAILS_DEFAULT_URL>/users/auth/slack/callback.
-    if ENV["GOOGLE_CLIENT_ID"].present? && ENV["GOOGLE_CLIENT_SECRET"].present?
-      omniauth_provider :google_oauth2, ENV["GOOGLE_CLIENT_ID"], ENV["GOOGLE_CLIENT_SECRET"], name: :google, scope: "email,profile"
-    end
-    if ENV["GITHUB_CLIENT_ID"].present? && ENV["GITHUB_CLIENT_SECRET"].present?
-      omniauth_provider :github, ENV["GITHUB_CLIENT_ID"], ENV["GITHUB_CLIENT_SECRET"], scope: "read:user,user:email"
-    end
-    # Sign in with Slack, limited to the DevCongress workspace.
-    if ENV["SLACK_CLIENT_ID"].present? && ENV["SLACK_CLIENT_SECRET"].present? && ENV["SLACK_TEAM_ID"].present?
-      omniauth_provider :slack_openid, ENV["SLACK_CLIENT_ID"], ENV["SLACK_CLIENT_SECRET"], name: :slack, team: ENV["SLACK_TEAM_ID"]
-    end
+    UserRodauthPlugin.configure_social_providers(self)
 
     omniauth_identities_table :user_identities
     omniauth_identities_account_id_column :user_id
@@ -59,14 +75,7 @@ class UserRodauthPlugin < RodauthPlugin
         redirect login_path
       end
 
-      verified = case omniauth_provider.to_s
-      when "google" then [true, "true"].include?(omniauth_extra.dig("raw_info", "email_verified"))
-      when "github" then omniauth_email.present?
-      when "slack" then [true, "true"].include?(omniauth_extra.dig("raw_info", "email_verified"))
-      else false
-      end
-
-      unless verified
+      unless UserRodauthPlugin.verified_provider_email?(omniauth_provider, omniauth_email, omniauth_extra)
         set_redirect_error_flash "We couldn't confirm your email with #{omniauth_provider.to_s.titleize}. Verify it there, or sign up with email and password."
         redirect login_path
       end
@@ -254,7 +263,7 @@ class UserRodauthPlugin < RodauthPlugin
     # = bcrypt
 
     # bcrypt has a maximum input length of 72 bytes, truncating any extra bytes.
-    password_maximum_bytes 72 if respond_to?(:password_maximum_bytes)
+    password_maximum_bytes 72
 
     # ==> Remember Feature
 

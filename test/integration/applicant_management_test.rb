@@ -128,6 +128,34 @@ class ApplicantManagementTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Ama Boateng"
   end
 
+  test "the rejected board column contains only rejected applications" do
+    @application.update!(status: :rejected)
+    @job.job_applications.create!(profile: create_profile!(name: "Efua Asante"))
+    login_user(@recruiter)
+
+    get @base, params: {view: "kanban", column: "rejected"}
+    assert_response :success
+    assert_select "turbo-frame#kanban-col-rejected", text: /Kwame Mensah/
+    assert_select "turbo-frame#kanban-col-rejected", text: /Efua Asante/, count: 0
+  end
+
+  test "administrators can inspect applications but cannot change their stage" do
+    admin = Admin.create!(email: "admin@example.com", status: :verified, password_hash: BCrypt::Password.create("password123"))
+    login_as(admin, portal: :admin)
+
+    get "/admin/hiring/job_applications"
+    assert_response :success
+    assert_includes response.body, "Kwame Mensah"
+
+    base = "/admin/hiring/job_applications/#{@application.id}"
+    get base
+    assert_response :success
+    assert_includes response.body, "Keen to help!"
+    post "#{base}/record_actions/update_status", params: {interaction: {status: "hired"}}
+    assert_response :forbidden
+    assert @application.reload.submitted?
+  end
+
   test "applicant rating filter leaves the relation alone when no rating is provided" do
     scope = @job.job_applications.all
 
@@ -173,6 +201,30 @@ class ApplicantManagementTest < ActionDispatch::IntegrationTest
     assert_empty @application.notes.status_change
   end
 
+  test "an applicant sees the validation error when legacy data prevents withdrawal" do
+    @application.update_columns(cover_note: "x" * 5_001)
+    login_user(@applicant.user)
+
+    post "/developer/kwame/hiring/job_applications/#{@application.id}/record_actions/withdraw"
+
+    assert_match(/too long/i, flash[:alert] || response.body)
+    assert @application.reload.submitted?
+  end
+
+  test "a note rejected by the model is reported without adding it to the application" do
+    login_user(@recruiter)
+    validation = ->(note) { note.errors.add(:base, "Notes are unavailable") }
+    Hiring::ApplicationNote.validate(validation)
+
+    assert_no_difference("Hiring::ApplicationNote.count") do
+      post "#{@base}/#{@application.id}/record_actions/add_note", params: {interaction: {body: "Strong take-home."}}
+    end
+
+    assert_match(/Notes are unavailable/, response.body)
+  ensure
+    Hiring::ApplicationNote.skip_callback(:validate, :before, validation) if validation
+  end
+
   test "CSV export lists the company's applicants with contact details" do
     login_user(@recruiter)
 
@@ -198,5 +250,13 @@ class ApplicantManagementTest < ActionDispatch::IntegrationTest
 
     post "/developer/kwame/hiring/job_applications/#{@application.id}/record_actions/add_note", params: {interaction: {body: "sneaky"}}
     assert_empty @application.notes.note
+  end
+
+  test "only the hiring team's application policy exposes ratings" do
+    company_policy = CompanyPortal::Hiring::JobApplicationPolicy.new(@application, user: @recruiter, entity_scope: @company)
+    developer_policy = DeveloperPortal::Hiring::JobApplicationPolicy.new(@application, user: @applicant.user, entity_scope: @applicant)
+
+    assert_includes company_policy.permitted_attributes_for_read, :rating
+    assert_not_includes developer_policy.permitted_attributes_for_read, :rating
   end
 end

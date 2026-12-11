@@ -41,6 +41,30 @@ class CompanyFollowingTest < ActionDispatch::IntegrationTest
     assert_equal 0, Network::CompanyFollow.count
   end
 
+  test "a throttled follow explains the limit without creating a record" do
+    login_user(@profile.user)
+    store = Site::CompanyFollowsController.cache_store
+    store.define_singleton_method(:increment) { |*| 31 }
+
+    assert_no_difference("Network::CompanyFollow.count") { post "/companies/acme-labs/follow" }
+    assert_redirected_to "/companies/acme-labs"
+    assert_match(/following companies too quickly/, flash[:alert])
+  ensure
+    store&.singleton_class&.remove_method(:increment)
+  end
+
+  test "failed company follow validation is visible to the developer" do
+    login_user(@profile.user)
+    validation = ->(follow) { follow.errors.add(:base, "This follow could not be saved") }
+    Network::CompanyFollow.validate(validation)
+
+    assert_no_difference("Network::CompanyFollow.count") { post "/companies/acme-labs/follow" }
+    assert_redirected_to "/companies/acme-labs"
+    assert_equal "This follow could not be saved", flash[:alert]
+  ensure
+    Network::CompanyFollow.skip_callback(:validate, :before, validation) if validation
+  end
+
   test "personal posting spaces cannot be followed" do
     personal = Company.personal_for!(@profile.user)
     login_user(@profile.user)

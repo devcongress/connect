@@ -49,9 +49,11 @@ class NetworkTest < ActionDispatch::IntegrationTest
     post "/@kwame/follow"
     assert_redirected_to "/setup/developer/new"
 
+    reset!
     login_user(@ada.user)
     post "/@ada/follow"
     assert_equal 0, Network::Follow.count
+    assert_match(/can't be yourself/, flash[:alert])
   end
 
   test "hidden profiles can't be followed" do
@@ -137,6 +139,7 @@ class NetworkTest < ActionDispatch::IntegrationTest
     get "/developer/ada/network?tab=suggestions"
     assert_includes response.body, "Grace Hopper"
     assert_equal [grace], @ada.suggested_profiles.to_a
+    assert_equal [grace], @ada.suggested_profiles(limit: 1)
   end
 
   test "following someone back announces the new connection" do

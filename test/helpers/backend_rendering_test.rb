@@ -28,4 +28,20 @@ class BackendRenderingTest < ActionView::TestCase
     assert_select "aside#sidebar-navigation"
     assert_select "a[aria-label='DevCongress Connect home']", count: 0
   end
+
+  test "a resource controller must supply its own authenticated user" do
+    error = assert_raises(NotImplementedError) { ResourceController.new.send(:current_user) }
+
+    assert_match(/must return a non nil value/, error.message)
+  end
+
+  test "optional company years and project labels format without placeholder text" do
+    founded_year = CompanyDefinition.defined_displays.fetch(:founded_year).fetch(:options).fetch(:formatter)
+    project_title = Showcase::ProjectContributorDefinition.defined_columns.fetch(:project).fetch(:options).fetch(:formatter)
+
+    assert_equal "2024", founded_year.call(2024)
+    assert_nil founded_year.call(nil)
+    assert_equal "Harbour", project_title.call(Showcase::Project.new(title: "Harbour"))
+    assert_nil project_title.call(nil)
+  end
 end
