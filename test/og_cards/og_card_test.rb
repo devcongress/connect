@@ -1,6 +1,8 @@
 require "test_helper"
 
 class OgCardTest < ActiveSupport::TestCase
+  include AccountsTestHelper
+
   test "wrap fits words into lines by measured width and ends with an ellipsis when it runs out" do
     title = "Senior Backend Engineer for Payments Infrastructure and Reliability"
     lines = OgCard::Base.wrap(title, style: :title, width: 500, lines: 2)
@@ -33,5 +35,19 @@ class OgCardTest < ActiveSupport::TestCase
     profile.updated_at = Time.current
 
     assert_not_equal before, OgCard::Developer.new(profile).version
+  end
+
+  test "job cards identify individual posters and fall back when there is no profile" do
+    person = create_profile!(name: "Ada Lovelace", handle: "ada")
+    company = Company.new(name: "Personal space", slug: "personal-space", personal_owner: person.user)
+    card = OgCard::Job.new(Hiring::JobPost.new(company: company))
+
+    assert_equal "by Ada Lovelace", card.subtitle
+    assert_equal "AL", card.avatar.initials
+    assert_equal InitialsAvatar.hex_for(person.handle), card.avatar.color
+
+    company.personal_owner = create_user!
+    assert_equal "by Personal space", card.subtitle
+    assert_equal InitialsAvatar.hex_for(company.slug), card.avatar.color
   end
 end

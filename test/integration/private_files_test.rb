@@ -19,6 +19,20 @@ class PrivateFilesTest < ActionDispatch::IntegrationTest
     assert application.resume.attached?
     assert_equal "application/pdf", application.resume.content_type
     assert_not application.resume.url.to_s.start_with?(Rails.public_path.to_s), "uploads must not live under public/"
+
+    get "/developer/kwame/hiring/job_applications/#{application.id}"
+    assert_response :success
+    assert_select "a[href^='/files/']", text: "cv.pdf"
+  end
+
+  test "the application page does not offer a download when there is no CV" do
+    application = @job.job_applications.create!(profile: @profile)
+    login_user(@profile.user)
+
+    get "/developer/kwame/hiring/job_applications/#{application.id}"
+    assert_response :success
+    assert_includes response.body, "No CV attached"
+    assert_select "a[href^='/files/']", count: 0
   end
 
   test "only real CVs are accepted" do
