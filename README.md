@@ -21,10 +21,22 @@ bin/rails test
 bundle exec standardrb
 ```
 
+## Testing
+
 Run `COVERAGE=1 bin/rails test` to write a Ruby line and branch coverage
 report to `coverage/index.html`. The report includes Ruby source files in
 `app/`, `packages/`, and `lib/`, even if no test loads them. CI requires zero
 missed lines and branches and attaches the report as the `ruby-coverage` artifact.
+
+Run the Playwright browser tests with `yarn playwright install chromium` (once)
+and `yarn test:e2e`. Playwright builds the assets and starts a test Rails server
+at `http://127.0.0.1:3100` with a fresh SQLite database.
+
+Run `yarn test:e2e:coverage` to generate `coverage-e2e/index.html` and
+`coverage-e2e/coverage-report.json`. The report maps Chromium execution back to
+`app/javascript/`, including files that were never loaded. CI uploads it as
+`browser-coverage`. See [Feature scenario coverage](docs/TEST_SCENARIOS.md) for
+which behaviors Playwright and Rails tests verify and where browser gaps remain.
 
 ## Where things are
 

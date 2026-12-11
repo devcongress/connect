@@ -14,7 +14,7 @@
   <div>
     <label for="email" class="pu-label">Email</label>
     <% if @invite.enforce_email? %>
-      <input type="email" name="email" value="<%= @invite.email %>" disabled
+      <input type="email" id="email" name="email" value="<%= @invite.email %>" disabled
              autocomplete="email" class="pu-input cursor-not-allowed opacity-60">
       <input type="hidden" name="email" value="<%= @invite.email %>">
       <p class="pu-hint">This email is required for your invitation</p>

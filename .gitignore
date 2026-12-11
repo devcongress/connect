@@ -16,6 +16,10 @@
 !/log/.keep
 !/tmp/.keep
 
+# Playwright output
+/test-results/
+/coverage-e2e/
+
 # Ignore pidfiles, but keep the directory.
 /tmp/pids/*
 !/tmp/pids/
