@@ -13,6 +13,7 @@ class CompanyInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "the invitation email links to the public acceptance flow" do
+    @invite.update!(invitable: @company)
     mail = Invites::CompanyUserInviteMailer.invitation(@invite)
 
     assert_equal [@invite.email], mail.to

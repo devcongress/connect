@@ -52,7 +52,9 @@ class CompanyFollowingTest < ActionDispatch::IntegrationTest
   end
 
   test "followed companies appear in the developer network" do
-    @profile.company_follows.create!(company: @company)
+    follow = @profile.company_follows.create!(company: @company)
+    assert_equal "Ada Lovelace follows Acme Labs", follow.to_label
+    assert_equal " follows ", Network::CompanyFollow.new.to_label
     login_user(@profile.user)
 
     get "/developer/ada/network", params: {tab: "companies"}

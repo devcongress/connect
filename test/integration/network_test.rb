@@ -99,6 +99,19 @@ class NetworkTest < ActionDispatch::IntegrationTest
     assert_includes follow.errors[:followee], "can't be yourself"
   end
 
+  test "network labels tolerate missing associations on unsaved records" do
+    follow = Network::Follow.new(follower: @ada, followee: @kwame)
+    endorsement = Network::Endorsement.new(endorser: @ada, profile_skill: @rails)
+
+    assert_equal "Ada Lovelace follows Kwame Mensah", follow.to_label
+    assert_equal "Ada Lovelace endorsed Rails", endorsement.to_label
+    assert_equal " follows ", Network::Follow.new.to_label
+    incomplete = Network::Endorsement.new
+    assert_equal " endorsed ", incomplete.to_label
+    assert_not incomplete.valid?
+    assert incomplete.errors[:profile_skill].any?
+  end
+
   test "the network page lists connections, followers and suggestions" do
     grace = create_profile!(name: "Grace Hopper", handle: "grace", visibility: :members)
     hidden = create_profile!(name: "Secret Squirrel", handle: "secret", visibility: :hidden)

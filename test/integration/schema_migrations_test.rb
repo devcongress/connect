@@ -25,6 +25,10 @@ class SchemaMigrationsTest < ActiveSupport::TestCase
         # discard its prior line counters when both directions run in one worker.
         ReplaceListedWithVisibilityOnDevelopersProfiles.new.migrate(:down)
         assert_equal [1, 0], db.select_values("SELECT listed FROM developers_profiles ORDER BY user_id")
+
+        AddApprovedAtToHiringJobPosts.new.migrate(:down)
+        assert_not db.column_exists?(:hiring_job_posts, :approved_at)
+        assert db.column_exists?(:hiring_job_posts, :published_at)
       end
     end
     assert_same primary_pool, ActiveRecord::Base.connection_pool

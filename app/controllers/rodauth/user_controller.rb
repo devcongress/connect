@@ -5,10 +5,6 @@ module Rodauth
 
     private
 
-    def current_account
-      rodauth.rails_account
-    end
-
     def rodauth(name = :user)
       super
     end

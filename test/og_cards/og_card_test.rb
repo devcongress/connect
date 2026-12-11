@@ -20,6 +20,23 @@ class OgCardTest < ActiveSupport::TestCase
     assert_operator OgCard::Base.text_width(line, OgCard::Base::FONTS[:title]), :<=, 300
   end
 
+  test "wrap leaves enough room for the ellipsis" do
+    word = "Headquarters"
+    width = OgCard::Base.text_width(word, OgCard::Base::FONTS[:title])
+    line = OgCard::Base.wrap("#{word} International", style: :title, width: width).sole
+
+    assert line.end_with?("…")
+    assert_operator line.length, :<=, word.length
+    assert_operator OgCard::Base.text_width(line, OgCard::Base::FONTS[:title]), :<=, width
+  end
+
+  test "company cards omit the role count when no job is public" do
+    company = create_company!
+    create_job!(company: company, visibility: :members)
+
+    assert_equal "On DevCongress Connect", OgCard::Company.new(company).footer
+  end
+
   test "user text is escaped in the SVG" do
     profile = Developers::Profile.new(name: "<Ada & co>", handle: "ada", headline: "</text><script/>", availability: :open)
 
