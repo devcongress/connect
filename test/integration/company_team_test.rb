@@ -3,6 +3,7 @@ require "test_helper"
 class CompanyTeamTest < ActionDispatch::IntegrationTest
   include Plutonium::Testing::AuthHelpers
   include AccountsTestHelper
+  include ActionMailer::TestHelper
 
   setup do
     @owner = create_user!
@@ -29,6 +30,36 @@ class CompanyTeamTest < ActionDispatch::IntegrationTest
     get "/company/#{@company.slug}"
     assert_response :success
     assert_select "a[href$=?]", "/record_actions/invite_user", count: 0
+  end
+
+  test "owners can send, find, resend and cancel a team invitation" do
+    login_user(@owner)
+    invite_url = "/company/#{@company.slug}/company/record_actions/invite_user"
+    email = "new.recruiter@example.com"
+
+    assert_enqueued_emails 1 do
+      post invite_url, params: {interaction: {email: email, role: "recruiter"}}
+    end
+    invite = Invites::CompanyUserInvite.find_by!(company: @company, email: email)
+    assert_equal @owner, invite.invited_by
+    assert invite.recruiter?
+    assert invite.pending?
+
+    Invites::CompanyUserInvite.create!(company: @company, invited_by: @owner, email: "other@example.com", role: :recruiter)
+    base = "/company/#{@company.slug}/invites/company_user_invites"
+    get base, params: {q: {search: "NEW.RECRUITER"}}
+    assert_response :success
+    assert_includes response.body, email
+    assert_not_includes response.body, "other@example.com"
+
+    path = "#{base}/#{invite.id}/record_actions"
+    assert_enqueued_emails(1) { post "#{path}/resend" }
+    assert invite.reload.pending?
+    post "#{path}/cancel"
+    assert invite.reload.cancelled?
+
+    assert_no_enqueued_emails { post "#{path}/resend" }
+    assert_response :forbidden
   end
 
   test "owners can update and remove other team memberships" do
