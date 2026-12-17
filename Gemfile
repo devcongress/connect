@@ -92,7 +92,7 @@ gem "bcrypt", "~> 3.1"
 
 gem "sequel-activerecord_connection", "~> 2.0"
 
-gem "tilt", "~> 2.9"
+gem "tilt", "~> 2.10"
 
 gem "rodauth-rails", "~> 2.2"
 
