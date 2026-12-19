@@ -6,7 +6,7 @@ module Invites
     action :cancel, interaction: Invites::CancelInviteInteraction, collection_record_action: false
 
     search do |scope, query|
-      scope.where("email ILIKE ?", "%#{query}%")
+      scope.where("LOWER(email) LIKE ?", "%#{query.downcase}%")
     end
 
     # State scopes

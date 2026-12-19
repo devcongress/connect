@@ -46,9 +46,9 @@
               <% end %>
             <% end %>
           <% end %>
-          <button type="button" data-controller="clipboard" data-clipboard-text-value="<%= request.original_url %>" data-action="clipboard#copy"
+          <button type="button" data-controller="profile-clipboard" data-profile-clipboard-text-value="<%= request.original_url %>" data-action="profile-clipboard#copy"
                   class="dc-btn dc-btn-white dc-btn-sm">
-            <span data-clipboard-target="label">Copy link</span>
+            <span data-profile-clipboard-target="label">Copy link</span>
           </button>
         </div>
       </div>

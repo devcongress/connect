@@ -10,27 +10,8 @@ module Invites
 
       mail(
         to: invite.email,
-        subject: invitation_subject,
-        template_name: invitation_template_name
+        subject: "You're invited to join #{@invite.entity.to_label} on DevCongress Connect"
       )
-    end
-
-    private
-
-    def invitation_subject
-      "You're invited to join #{@invite.entity.to_label} on DevCongress Connect"
-    end
-
-    def invitation_template_name
-      return "invitation" unless @invite.invitable_type.present?
-
-      # e.g., "TenantProfile" -> "invitation_tenant_profile"
-      template = "invitation_#{@invite.invitable_type.underscore}"
-      template_exists?(template) ? template : "invitation"
-    end
-
-    def template_exists?(name)
-      lookup_context.exists?(name, _prefixes, false, [], formats: [:html, :text])
     end
   end
 end

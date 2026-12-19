@@ -26,6 +26,14 @@ class CategorizedEmailTest < ActionMailer::TestCase
     assert_emails(0) { Network::FollowMailer.with(follow: @follow).followed.deliver_now }
   end
 
+  test "mutual follow emails point to the recipient's connections" do
+    @followee.outgoing_follows.create!(followee: @follower)
+    email = Network::FollowMailer.with(follow: @follow).followed
+
+    assert_equal "You're now connected with Ama Owusu", email.subject
+    assert_includes email.text_part.decoded, "/developer/#{@followee.handle}/network?tab=connections"
+  end
+
   test "credit emails respect the project credits setting" do
     project = Showcase::Project.create!(owner: @follower, title: "Trotro Times")
     credit = project.contributors.create!(profile: @followee)

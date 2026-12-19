@@ -75,12 +75,6 @@ module PortalPathsHelper
     )
   end
 
-  def developer_portal_credits_path(profile)
-    PortalPathsHelper.routes.developer_portal.developers_profile_scoped_showcase_project_contributors_path(
-      developers_profile_scoped: profile
-    )
-  end
-
   def developer_portal_edit_profile_path(profile)
     developer_portal_home_path(profile).chomp("/") + "/developers_profile/edit"
   end

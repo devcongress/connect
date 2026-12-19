@@ -140,7 +140,7 @@ class AdminRodauthPlugin < RodauthPlugin
     # = bcrypt
 
     # bcrypt has a maximum input length of 72 bytes, truncating any extra bytes.
-    password_maximum_bytes 72 if respond_to?(:password_maximum_bytes)
+    password_maximum_bytes 72
 
     # ==> Remember Feature
 

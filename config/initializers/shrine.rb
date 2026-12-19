@@ -22,7 +22,6 @@ Shrine.plugin :activerecord
 Shrine.plugin :determine_mime_type, analyzer: lambda { |io, analyzers|
   mime_type = analyzers[:marcel].call(io)
   mime_type = analyzers[:file].call(io) if mime_type == "application/octet-stream" || mime_type.nil?
-  mime_type = analyzers[:mime_types].call(io) if mime_type == "text/plain"
   mime_type
 }
 Shrine.plugin :instrumentation
