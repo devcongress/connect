@@ -86,6 +86,17 @@ class Hiring::SlackJobPostSyncJobTest < ActiveJob::TestCase
     assert_equal "1700000000.000002", @job.reload.slack_message_ts
   end
 
+  test "a rejected edit leaves the original Slack message attached to the job" do
+    sync
+    original_ts = @job.reload.slack_message_ts
+    @slack.fail_next(:update_message, "channel_not_found")
+    @job.update!(title: "Lead Engineer")
+    sync
+
+    assert_equal original_ts, @job.reload.slack_message_ts
+    assert_equal 1, @slack.calls_to(:post_message).size
+  end
+
   test "a deleted message for a closed job is forgotten" do
     sync
     @slack.fail_next(:update_message, "message_not_found")

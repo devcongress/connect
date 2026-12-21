@@ -63,7 +63,11 @@ class ShowcaseTest < ActionDispatch::IntegrationTest
     login_user(@kwame.user)
     get "/developer/kwame/showcase/projects/#{project.id}"
     assert_response :not_found
+    get "/developer/kwame/showcase/project_contributors/#{credit.id}"
+    assert_response :success
+    assert_select "a[href='/projects/trotro-times']", text: "Trotro Times"
     patch "/developer/kwame/showcase/project_contributors/#{credit.id}", params: {showcase_project_contributor: {role: "Owner"}}
+    assert_response :forbidden
     assert_nil credit.reload.role
 
     post "/developer/kwame/showcase/project_contributors/#{credit.id}/record_actions/decline"
@@ -104,6 +108,36 @@ class ShowcaseTest < ActionDispatch::IntegrationTest
     assert mine
   end
 
+  test "the project owner can see and manage credits on their project" do
+    project = Showcase::Project.create!(owner: @ada, title: "Harbour")
+    credit = project.contributors.create!(profile: @kwame)
+    login_user(@ada.user)
+
+    get "/developer/ada/showcase/projects", params: {q: {search: "HARBOUR"}}
+    assert_response :success
+    assert_includes response.body, "Harbour"
+
+    credits_path = "/developer/ada/showcase/projects/#{project.id}/nested_contributors"
+    get credits_path
+    assert_response :success
+    assert_includes response.body, "Kwame Mensah"
+
+    credit_path = "#{credits_path}/#{credit.id}"
+    get credit_path
+    assert_response :success
+    assert_select "a[href='/@kwame']", text: "Kwame Mensah (@kwame)"
+
+    post "#{credit_path}/record_actions/confirm"
+    assert_response :forbidden
+    assert credit.reload.pending?
+
+    patch credit_path, params: {showcase_project_contributor: {role: "Maintainer"}}
+    assert_equal "Maintainer", credit.reload.role
+
+    delete credit_path
+    assert_not Showcase::ProjectContributor.exists?(credit.id)
+  end
+
   test "project visibility follows the project and its owner's profile" do
     project = Showcase::Project.create!(owner: @ada, title: "Members thing", visibility: :members)
     get "/projects/#{project.slug}"
@@ -142,5 +176,52 @@ class ShowcaseTest < ActionDispatch::IntegrationTest
     assert_equal %w[harbour harbour-2], [first.slug, second.slug]
     first.update!(title: "Harbour v2")
     assert_equal "harbour", first.reload.slug
+  end
+
+  test "project validation keeps an explicit slug and rejects a missing title" do
+    project = Showcase::Project.new(owner: @ada, title: "New title", slug: "chosen-slug")
+    assert project.valid?
+    assert_equal "chosen-slug", project.slug
+    assert_not Showcase::Project.new(owner: @ada).valid?
+    assert_not Showcase::Project.new.owned_by?(@ada.user)
+  end
+
+  test "project search finds skill matches and shows ongoing and completed projects" do
+    ongoing = Showcase::Project.create!(owner: @ada, title: "💎", summary: "Ruby libraries",
+      started_on: Date.new(2025, 1, 1), visibility: :everyone)
+    completed = Showcase::Project.create!(owner: @kwame, title: "Harbour", skills: [@ruby],
+      started_on: Date.new(2025, 1, 1), ended_on: Date.new(2025, 3, 1), visibility: :everyone)
+    Showcase::Project.create!(owner: @ada, title: "Ruby draft", visibility: :hidden)
+    Showcase::Project.create!(owner: @ada, title: "Other project", visibility: :everyone)
+
+    assert_equal "project", ongoing.slug
+    get "/projects", params: {q: " RUBY "}
+    assert_response :success
+    assert_select "a[href='/projects/project']", text: /Ongoing/
+    assert_select "a[href='/projects/harbour']", text: /Shipped/
+    assert_not_includes response.body, "Ruby draft"
+    assert_not_includes response.body, "Other project"
+
+    get "/projects/#{ongoing.slug}"
+    assert_includes response.body, "Jan 2025 – Present"
+    get "/projects/#{completed.slug}"
+    assert_includes response.body, "Jan 2025 – Mar 2025"
+  end
+
+  test "confirming a credit twice keeps the original confirmation and sends one email" do
+    project = Showcase::Project.create!(owner: @ada, title: "Harbour")
+    blank_credit = project.contributors.new(handle: " ")
+    assert_not blank_credit.valid?
+    assert_includes blank_credit.errors[:handle], "can't be blank"
+    assert_equal "Contributor", blank_credit.to_label
+
+    credit = project.contributors.create!(profile: @kwame)
+    assert_enqueued_emails(1) { credit.confirm! }
+    confirmed_at = credit.reload.confirmed_at
+
+    travel 1.day do
+      assert_no_enqueued_emails { credit.confirm! }
+    end
+    assert_equal confirmed_at, credit.reload.confirmed_at
   end
 end
