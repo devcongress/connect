@@ -632,7 +632,7 @@ GEM
     thruster (0.1.28-arm64-darwin)
     thruster (0.1.28-x86_64-darwin)
     thruster (0.1.28-x86_64-linux)
-    tilt (2.9.0)
+    tilt (2.10.0)
     timeout (0.6.1)
     tsort (0.2.0)
     tty-color (0.6.0)
@@ -728,7 +728,7 @@ DEPENDENCIES
   standard (>= 1.35.1)
   stimulus-rails
   thruster
-  tilt (~> 2.9)
+  tilt (~> 2.10)
   turbo-rails
   tzinfo-data
   web-console
@@ -951,7 +951,7 @@ CHECKSUMS
   thruster (0.1.28-arm64-darwin) sha256=3984853754e3ce3f41564e2ad72e117a77974429086e801ddab33a058bd1dd3f
   thruster (0.1.28-x86_64-darwin) sha256=ff098395e3969e24af18d0780131e70a22c6c0a1930d9320a33370734bb2637b
   thruster (0.1.28-x86_64-linux) sha256=309c22dca620dc4974bd5672d18afe3d2383899dc712acb1c1d902ad55f2eef4
-  tilt (2.9.0) sha256=da5735d0280bba96e9a91041bb14aee435ccad5c17b0fa519249ae543d9aa3a5
+  tilt (2.10.0) sha256=b8c832e193e7e1c70a05d1c7154702499982d383c510c89d53127be468bba4f7
   timeout (0.6.1) sha256=78f57368a7e7bbadec56971f78a3f5ecbcfb59b7fcbb0a3ed6ddc08a5094accb
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   tty-color (0.6.0) sha256=6f9c37ca3a4e2367fb2e6d09722762647d6f455c111f05b59f35730eeb24332a
