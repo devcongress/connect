@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Copies a value to the clipboard and briefly confirms it.
+// Copies a profile URL to the clipboard and briefly confirms it.
 export default class extends Controller {
   static targets = ["label"]
   static values = { text: String }

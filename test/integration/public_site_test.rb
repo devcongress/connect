@@ -219,6 +219,31 @@ class PublicSiteTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "job filters each exclude postings that differ only on that filter" do
+    attributes = {
+      description: "Build distributed systems.", employment_type: :part_time,
+      seniority: :senior, country: "Ghana", remote_ok: true
+    }
+    matching_job = create_job!(company: @company, title: "Matching Role", **attributes)
+    filters = [
+      [{q: "DISTRIBUTED SYSTEMS"}, {description: "Build web interfaces."}],
+      [{type: "part_time"}, {employment_type: :full_time}],
+      [{seniority: "senior"}, {seniority: :junior}],
+      [{country: "Ghana"}, {country: "Nigeria"}],
+      [{remote: "1"}, {remote_ok: false}]
+    ]
+
+    filters.each_with_index do |(params, difference), index|
+      decoy = create_job!(company: @company, title: "Other Role #{index}", **attributes.merge(difference))
+
+      get("/jobs", params:)
+
+      assert_response :success
+      assert_select "a[href=?]", public_job_path(matching_job)
+      assert_select "a[href=?]", public_job_path(decoy), count: 0
+    end
+  end
+
   test "members see members-only jobs and the right way to apply" do
     user = create_user!
     login_user(user)
@@ -321,10 +346,11 @@ class PublicSiteTest < ActionDispatch::IntegrationTest
   end
 
   test "company logos are shown on profiles and served from a public image endpoint" do
-    @company.logo = Rack::Test::UploadedFile.new(
-      Rails.root.join("app/assets/images/brand/devcongress-dev-square.png"), "image/png"
-    )
+    image = Rails.root.join("app/assets/images/brand/devcongress-dev-square.png")
+    @company.logo = Rack::Test::UploadedFile.new(image, "image/png")
     @company.save!
+
+    assert_equal public_company_logo_path(slug: @company.slug, v: @company.logo_attachment.updated_at.to_i), @company.logo.url
 
     get "/companies/acme-labs"
     assert_select "img[alt='Acme Labs logo'][src^='/companies/acme-labs/logo?v=']"
@@ -335,6 +361,22 @@ class PublicSiteTest < ActionDispatch::IntegrationTest
     assert_includes response.headers["Cache-Control"], "public"
     assert_includes response.headers["Cache-Control"], "max-age=31536000"
     assert_includes response.headers["Cache-Control"], "immutable"
+  end
+
+  test "a company without a logo has no public logo image" do
+    get public_company_logo_path(slug: @company.slug)
+
+    assert_response :not_found
+  end
+
+  test "a logo on an unsaved company does not point to the public endpoint" do
+    draft = Company.new(name: "Draft company")
+    image = Rails.root.join("app/assets/images/brand/devcongress-dev-square.png")
+    draft.logo = Rack::Test::UploadedFile.new(image, "image/png")
+
+    assert_nil CompanyLogoUploader::Attacher.new.url
+    assert_not draft.logo.url.to_s.start_with?("/companies/")
+    assert draft.logo.attached?
   end
 
   test "the landing page only shows what the viewer can see" do

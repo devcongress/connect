@@ -55,7 +55,7 @@ class Network::Endorsement < Network::ResourceRecord
   # add misc attribute macros above.
 
   def to_label
-    "#{endorser&.name} endorsed #{skill&.name}"
+    "#{endorser&.name} endorsed #{profile_skill&.to_label}"
   end
 
   # add methods above. add private methods below.

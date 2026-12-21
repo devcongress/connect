@@ -37,26 +37,13 @@ module Invites
       rodauth.rails_account if rodauth.logged_in?
     end
 
-    def create_user_for_signup(email, password)
-      # Normalize the login up front. Lookups (account_from_login) downcase the
-      # login, so on a case-sensitive database a verbatim mixed-case email would
-      # be created but never found again. Downcasing here keeps create and
-      # lookup in agreement across both branches.
-      email = email.downcase
-      password_hash = rodauth.password_hash(password)
-
-      if email == @invite.email.downcase
-        # Email matches invitation - create verified account directly
-        User.create!(
-          email: email,
-          password_hash: password_hash,
-          status: :verified
-        )
-      else
-        # Different email - use Internal Request API for account creation with verification
-        RodauthApp.rodauth(:user).create_account(login: email, password: password)
-        User.find_by(email: email)
-      end
+    def create_user_for_signup(_email, password)
+      # A company invitation verifies only the address it was sent to.
+      User.create!(
+        email: @invite.email.downcase,
+        password_hash: rodauth.password_hash(password),
+        status: :verified
+      )
     end
 
     def sign_in_user(user)

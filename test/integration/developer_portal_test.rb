@@ -55,6 +55,10 @@ class DeveloperPortalTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Analytical Engines"
     assert_not_includes response.body, "US Navy"
+
+    get "/developer/ada/developers/experiences/#{experience.id}"
+    assert_response :success
+    assert_includes response.body, "Analytical Engines"
   end
 
   test "links experience to skills from the owner's profile only" do
@@ -105,6 +109,10 @@ class DeveloperPortalTest < ActionDispatch::IntegrationTest
     assert_response :redirect
 
     assert_equal [skill], @profile.skills.to_a
+
+    get "/developer/ada/developers/profile_skills/#{@profile.profile_skills.sole.id}"
+    assert_response :success
+    assert_includes response.body, "Ruby"
   end
 
   private

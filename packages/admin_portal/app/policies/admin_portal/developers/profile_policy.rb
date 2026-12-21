@@ -16,6 +16,10 @@ module AdminPortal
       def permitted_attributes_for_read
         [:user, *super]
       end
+
+      def permitted_associations
+        []
+      end
     end
   end
 end

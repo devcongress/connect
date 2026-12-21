@@ -9,10 +9,6 @@ class UserPolicy < ::ResourcePolicy
   #   true
   # end
 
-  def invite_user?
-    current_membership&.owner?
-  end
-
   # Core attributes
 
   def permitted_attributes_for_create

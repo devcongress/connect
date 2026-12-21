@@ -15,7 +15,7 @@
 </div>
 
 <div class="space-y-4">
-  <%= link_to "View Invitation", invitation_path(token: @invite.token),
+  <%= link_to "View Invitation", company_user_invitation_path(token: @invite.token),
       class: "w-full block pu-btn pu-btn-md pu-btn-primary text-center" %>
 
   <%= button_to "Skip for Now", invites_welcome_skip_path,

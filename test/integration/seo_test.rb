@@ -99,6 +99,16 @@ class SeoTest < ActionDispatch::IntegrationTest
     assert_equal ["Ruby"], data["knowsAbout"]
   end
 
+  test "external application links are not marked as direct application" do
+    job = create_job!(company: @company, accepts_applications: false, apply_url: "https://example.com/apply")
+
+    get "/jobs/#{job.to_param}"
+
+    assert_response :success
+    assert_equal "JobPosting", json_ld["@type"]
+    assert_not json_ld.key?("directApply")
+  end
+
   test "public projects get a CreativeWork crediting the owner" do
     get "/projects/#{@project.slug}"
 
