@@ -17,19 +17,19 @@
 # bucket names.
 #
 # For more details, see: https://litestream.io/reference/config/
-# Each replica keeps seven days of history, so the database can be restored to
-# any moment in the last week, with a snapshot a day so a restore replays at
-# most a day of changes.
+# Keep seven days of history with a full snapshot each day.
+snapshot:
+  interval: 24h
+  retention: 168h
+
 dbs:
   - path: /rails/storage/production.sqlite3
-    replicas:
-      - type: s3
-        bucket: $LITESTREAM_REPLICA_BUCKET
-        path: devcongress_connect/production.sqlite3
-        region: $LITESTREAM_REPLICA_REGION
-        endpoint: $LITESTREAM_REPLICA_ENDPOINT
-        force-path-style: true
-        access-key-id: $LITESTREAM_ACCESS_KEY_ID
-        secret-access-key: $LITESTREAM_SECRET_ACCESS_KEY
-        retention: 168h
-        snapshot-interval: 24h
+    replica:
+      type: s3
+      bucket: $LITESTREAM_REPLICA_BUCKET
+      path: devcongress_connect/production.sqlite3
+      region: $LITESTREAM_REPLICA_REGION
+      endpoint: $LITESTREAM_REPLICA_ENDPOINT
+      force-path-style: true
+      access-key-id: $LITESTREAM_ACCESS_KEY_ID
+      secret-access-key: $LITESTREAM_SECRET_ACCESS_KEY

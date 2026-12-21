@@ -169,7 +169,7 @@ GEM
     fugit (1.14.0)
       et-orbi (~> 1.4)
       raabro (~> 1.4)
-    globalid (1.4.0)
+    globalid (1.5.0)
       activesupport (>= 6.1)
     hashie (5.1.0)
       logger
@@ -221,35 +221,35 @@ GEM
       logger
       rb-fsevent (~> 0.10, >= 0.10.3)
       rb-inotify (~> 0.9, >= 0.9.10)
-    litestream (0.14.0)
+    litestream (0.17.0)
       actionpack (>= 7.0)
       actionview (>= 7.0)
       activejob (>= 7.0)
       activesupport (>= 7.0)
       railties (>= 7.0)
       sqlite3
-    litestream (0.14.0-aarch64-linux)
+    litestream (0.17.0-aarch64-linux)
       actionpack (>= 7.0)
       actionview (>= 7.0)
       activejob (>= 7.0)
       activesupport (>= 7.0)
       railties (>= 7.0)
       sqlite3
-    litestream (0.14.0-arm64-darwin)
+    litestream (0.17.0-arm64-darwin)
       actionpack (>= 7.0)
       actionview (>= 7.0)
       activejob (>= 7.0)
       activesupport (>= 7.0)
       railties (>= 7.0)
       sqlite3
-    litestream (0.14.0-x86_64-darwin)
+    litestream (0.17.0-x86_64-darwin)
       actionpack (>= 7.0)
       actionview (>= 7.0)
       activejob (>= 7.0)
       activesupport (>= 7.0)
       railties (>= 7.0)
       sqlite3
-    litestream (0.14.0-x86_64-linux)
+    litestream (0.17.0-x86_64-linux)
       actionpack (>= 7.0)
       actionview (>= 7.0)
       activejob (>= 7.0)
@@ -702,7 +702,7 @@ DEPENDENCIES
   jsbundling-rails
   kamal
   letter_opener (~> 1.10)
-  litestream (~> 0.14.0)
+  litestream (~> 0.17.0)
   mission_control-jobs (~> 1.3)
   omniauth-github (~> 2.0)
   omniauth-google-oauth2 (~> 1.2)
@@ -799,7 +799,7 @@ CHECKSUMS
   fiber-local (1.1.0) sha256=c885f94f210fb9b05737de65d511136ea602e00c5105953748aa0f8793489f06
   fiber-storage (1.0.1) sha256=f48e5b6d8b0be96dac486332b55cee82240057065dc761c1ea692b2e719240e1
   fugit (1.14.0) sha256=e311a9cc85a54bb67649df45060e721282a1e2c8ebad40e41874a3a7d576f37e
-  globalid (1.4.0) sha256=037f12fbf1d9d7a014d501c2d5c77356fd4ddd96d7a7991d6700bba96706f427
+  globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
   hashie (5.1.0) sha256=c266471896f323c446ea8207f8ffac985d2718df0a0ba98651a3057096ca3870
   httparty (0.24.3) sha256=5c95cf29ca70d5bfd834e56140ddfca6e94166c3b870cde9c25d157cdb5a00d2
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
@@ -817,11 +817,11 @@ CHECKSUMS
   letter_opener (1.10.0) sha256=2ff33f2e3b5c3c26d1959be54b395c086ca6d44826e8bf41a14ff96fdf1bdbb2
   lint_roller (1.1.0) sha256=2c0c845b632a7d172cb849cc90c1bce937a28c5c8ccccb50dfd46a485003cc87
   listen (3.10.1) sha256=4c3f32855657f348747da4dd2372ff3790d90a6b1d3e4f21a3706adb2d04783c
-  litestream (0.14.0) sha256=4698881d02ab88306eae79e47fab4881c0a4424899ff5c768606c9cf5dafedf6
-  litestream (0.14.0-aarch64-linux) sha256=bcf9199a665e673e27f929a0941011e50fb8ebf441d9754247686b514fba60d5
-  litestream (0.14.0-arm64-darwin) sha256=507bbb7ee99b3398304c5ef4a9bae835761359ffc72850f25708477805313d07
-  litestream (0.14.0-x86_64-darwin) sha256=cbb35be1e28c6158517492cda9d2a70d575c1a0ac9cd8e602fabd4f67567900d
-  litestream (0.14.0-x86_64-linux) sha256=2844734b6d8e5c6009baf8d138d6f18367f770e9e4390fb70763433db587bed6
+  litestream (0.17.0) sha256=12b242deaf0b43d8cb2b007f919b32a7c3c357468108a9ef4f2977205148d988
+  litestream (0.17.0-aarch64-linux) sha256=f8d9e82dc949cb36084c704197e30c9a3c5f3509f4e148899a0eb3235e4282e3
+  litestream (0.17.0-arm64-darwin) sha256=fba9852a31ef236ab2862f06ac1dcde2d8704d972523c9f251f24fd77c5b74dc
+  litestream (0.17.0-x86_64-darwin) sha256=a75df4a9c60cd8ce6e8abc1bcc5b393cb7b58d1f936a2fbcfb7af9b9c1af3c2f
+  litestream (0.17.0-x86_64-linux) sha256=c079fe835540749f4b87b76c903b2ddbcec222fdc08e61d091664f1ef30a84e3
   logger (1.7.0) sha256=196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203
   loofah (2.25.3) sha256=545f14eef0cc2a7de80df560530d593232b7c07e515c5c4e37532d9cb5b0185c
   mail (2.9.1) sha256=06574eca475253d6c18145dd70af80d0eb970182d55053497c5f4d797ea160e8

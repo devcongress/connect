@@ -124,6 +124,12 @@ database to `devcongress_connect/production.sqlite3` in the bucket; queue, cache
 errors and Rails Pulse are reconstructible. Uploads (`storage/uploads`) are not
 replicated.
 
+On the first upgrade from Litestream 0.3 to 0.5, verify that the current B2
+replica restores to a scratch database, then stop the old `litestream` role
+before deploying. The old role does not acquire the shared-volume lock.
+After deployment, verify that a new restore includes a post-deploy write.
+Keep the legacy backup objects until the new history covers the retention window.
+
 `.kamal/hooks/pre-deploy` runs once per deploy, before the new version boots:
 it checks the server's secrets file, restores any database missing from the
 volume (`bin/rails litestream:restore_missing`), then runs `db:prepare` and the
