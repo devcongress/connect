@@ -52,8 +52,7 @@ test("a project credit only appears publicly after the contributor confirms it",
   await signIn(page, "applicant@example.com")
   await expect(page).toHaveURL(/\/dashboard\/?$/)
   await page.goto("/developer/ada-browser/showcase/project_contributors")
-  await page.getByRole("row", { name: /Browser Toolkit/ }).click()
-  await page.getByRole("button", { name: "Confirm", exact: true }).click()
+  await page.getByRole("row", { name: /Browser Toolkit/ }).getByRole("button", { name: "Confirm", exact: true }).click()
   await page.getByRole("dialog", { name: "Confirm?" }).getByRole("button", { name: "Confirm", exact: true }).click()
   await expect(page.getByText(/Confirmed\. Browser Toolkit now shows on your profile/)).toBeVisible()
 
