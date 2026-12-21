@@ -40,4 +40,29 @@ class AccountMailerTest < ActionMailer::TestCase
     assert_equal "Unlock your DevCongress Connect admin account", email.subject
     assert_match "Hi there,", email.text_part.body.to_s
   end
+
+  test "admin account confirmation links to the admin verification endpoint" do
+    admin = Admin.create!(email: "invited-admin@example.com")
+    email = Rodauth::AdminMailer.verify_account(:admin, admin.id, "verification-key")
+
+    assert_equal [admin.email], email.to
+    assert_equal "Confirm your email for DevCongress Connect admin", email.subject
+    assert_includes email.text_part.decoded, "/admins/verify-account?key="
+    assert_includes email.text_part.decoded, "An admin account was created for #{admin.email}"
+  end
+
+  test "password change and reset notices include a recovery link for the account holder" do
+    user = create_user!
+
+    {
+      change_password_notify: "changed",
+      reset_password_notify: "reset"
+    }.each do |action, verb|
+      email = Rodauth::UserMailer.public_send(action, :user, user.id)
+
+      assert_equal [user.email], email.to
+      assert_equal "Your DevCongress Connect password was #{verb}", email.subject
+      assert_includes email.text_part.decoded, "/users/reset-password-request"
+    end
+  end
 end

@@ -69,4 +69,26 @@ class Hiring::JobReviewTest < ActiveSupport::TestCase
     assert_equal [@owner.email], email.to
     assert_match "Needs a salary", email.text_part.body.to_s
   end
+
+  test "a review request sends no email when there are no verified admins" do
+    @admin.update!(status: :unverified)
+    job = create_job!(company: @company, review: true)
+
+    assert_no_emails { Hiring::JobReviewMailer.with(job_post: job).review_requested.deliver_now }
+    assert job.pending_review?
+  end
+
+  test "approving another pending job preserves when the company was trusted" do
+    first = create_job!(company: @company, review: true)
+    second = create_job!(company: @company, review: true)
+    first.approve!
+    trusted_at = @company.reload.jobs_trusted_at
+
+    travel 1.day do
+      second.approve!
+    end
+
+    assert second.active?
+    assert_equal trusted_at, @company.reload.jobs_trusted_at
+  end
 end

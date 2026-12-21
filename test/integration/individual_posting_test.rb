@@ -92,6 +92,34 @@ class IndividualPostingTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/setup/developer/new"
   end
 
+  test "personal company URLs are unavailable to visitors without access to the profile" do
+    space = Company.personal_for!(@poster.user)
+    @poster.update!(visibility: :hidden)
+    get "/companies/#{space.slug}"
+    assert_response :not_found
+
+    without_profile = Company.create!(name: "Former poster", personal_owner: create_user!)
+    get "/companies/#{without_profile.slug}"
+    assert_response :not_found
+  end
+
+  test "a personal posting stays visible when its poster's profile cannot be linked" do
+    space = Company.personal_for!(@poster.user)
+    job = create_job!(company: space, title: "Logo design")
+    @poster.update!(visibility: :hidden)
+
+    get "/jobs/#{job.to_param}"
+    assert_response :success
+    assert_select "a[href='/@kwame']", count: 0
+
+    @poster.destroy!
+    get "/jobs/#{job.to_param}"
+    assert_response :success
+    assert_includes response.body, "Logo design"
+    assert_includes response.body, space.name
+    assert_select "a[href='/@kwame']", count: 0
+  end
+
   test "people can't apply to their own gig, and others can" do
     space = Company.personal_for!(@poster.user)
     gig = create_job!(company: space, title: "Logo design", employment_type: :freelance, accepts_applications: true)
