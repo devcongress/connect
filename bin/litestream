@@ -1,3 +1,10 @@
-#!/usr/bin/env bash
-set -e
-exec bundle exec litestream replicate -config config/litestream.yml
+#!/usr/bin/env ruby
+
+require "bundler/setup"
+require "litestream/commands"
+
+# Keep the lock across exec so only one container can replicate the shared database.
+File.open("storage/.production.sqlite3-litestream.lock", "a") do |lock|
+  abort "Could not lock production.sqlite3 for replication" unless lock.flock(File::LOCK_EX)
+  exec Litestream::Commands.executable, "replicate", "-config", "config/litestream.yml", lock.fileno => lock
+end
