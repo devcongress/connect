@@ -39,6 +39,14 @@ class Hiring::JobPostTest < ActiveSupport::TestCase
     assert job.valid?
   end
 
+  test "a published legacy job without an expiration is not expired" do
+    job = create_job!(company: @company)
+    job.update_columns(expires_at: nil)
+
+    assert_equal :active, job.reload.status
+    assert_not job.renewable?
+  end
+
   test "salary range must be in order" do
     job = @company.job_posts.build(title: "Dev", description: "x", salary_min: 100, salary_max: 50)
     assert_not job.valid?

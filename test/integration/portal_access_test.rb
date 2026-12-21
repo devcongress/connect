@@ -76,4 +76,16 @@ class PortalAccessTest < ActionDispatch::IntegrationTest
     get "/admin"
     assert_redirected_to "/admins/login"
   end
+
+  test "only administrators can open the jobs management screen" do
+    login_user(@user)
+    get "/manage/jobs"
+    assert_redirected_to "/admins/login"
+
+    admin = Admin.create!(email: "admin@example.com", status: :verified, password_hash: BCrypt::Password.create("password123"))
+    login_as(admin, portal: :admin)
+    get "/manage/jobs"
+    follow_redirect! while response.redirect?
+    assert_response :success
+  end
 end

@@ -3,12 +3,73 @@ require "test_helper"
 class HiringTest < ActionDispatch::IntegrationTest
   include Plutonium::Testing::AuthHelpers
   include AccountsTestHelper
+  include ActionMailer::TestHelper
 
   setup do
     @recruiter = create_user!
     @company = create_company!(owner: @recruiter, name: "Acme Labs")
     @other_company = create_company!(name: "Other Co")
     @developer = create_profile!(handle: "ada")
+  end
+
+  test "an admin can return a pending job to draft with feedback for the company" do
+    job = create_job!(company: @company, review: true)
+    admin = Admin.create!(email: "admin@example.com", status: :verified, password_hash: BCrypt::Password.create("password123"))
+    login_as(admin, portal: :admin)
+
+    path = "/admin/hiring/job_posts/#{job.to_param}/record_actions/decline"
+    assert_no_enqueued_emails do
+      post path, params: {interaction: {reason: ""}}
+    end
+    assert job.reload.pending_review?
+
+    reason = "Please add a salary range."
+    assert_enqueued_email_with Hiring::JobReviewMailer, :declined, params: {job_post: job, recipient: @recruiter, reason: reason} do
+      post path, params: {interaction: {reason: reason}}
+    end
+    assert_equal :draft, job.reload.status
+    assert_not @company.reload.jobs_trusted?
+
+    assert_no_enqueued_emails { post path, params: {interaction: {reason: reason}} }
+    assert_response :forbidden
+  end
+
+  test "an invalid legacy job does not change state when published or declined" do
+    draft = create_job!(company: @company, published: false)
+    pending = create_job!(company: @company, review: true)
+    [draft, pending].each { |job| job.update_columns(description: "") }
+    login_user(@recruiter)
+
+    post "/company/#{@company.slug}/hiring/job_posts/#{draft.to_param}/record_actions/publish"
+    assert_equal :draft, draft.reload.status
+    assert_match(/description/i, flash[:alert] || response.body)
+
+    admin = Admin.create!(email: "admin@example.com", status: :verified, password_hash: BCrypt::Password.create("password123"))
+    login_as(admin, portal: :admin)
+    post "/admin/hiring/job_posts/#{pending.to_param}/record_actions/decline", params: {interaction: {reason: "Add a description."}}
+    assert pending.reload.pending_review?
+    assert_match(/description/i, flash[:alert] || response.body)
+  end
+
+  test "admin job search finds posts by description" do
+    job = create_job!(company: @company, title: "Rails Engineer", description: "Build payment systems.")
+    decoy = create_job!(company: @company, title: "Frontend Engineer")
+    admin = Admin.create!(email: "admin@example.com", status: :verified, password_hash: BCrypt::Password.create("password123"))
+    login_as(admin, portal: :admin)
+
+    get "/admin/hiring/job_posts", params: {q: {search: "payment"}}
+
+    assert_response :success
+    assert_select "td", text: job.title
+    assert_select "td", text: decoy.title, count: 0
+
+    get "/admin/hiring/job_posts/#{job.to_param}"
+    assert_response :success
+    assert_includes response.body, @company.name
+
+    get "/admin/hiring/job_posts/new"
+    assert_response :success
+    assert_select "label", text: "Company"
   end
 
   test "companies post, publish and manage their jobs" do

@@ -39,4 +39,13 @@ class Developers::ExperienceTest < ActiveSupport::TestCase
     second_profile_skill.destroy!
     assert_not Developers::ExperienceSkill.exists?(second_link.id)
   end
+
+  test "incomplete skill links report missing associations" do
+    link = Developers::ExperienceSkill.new
+
+    assert_not link.valid?
+    assert link.errors[:experience].any?
+    assert link.errors[:profile_skill].any?
+    assert_nil Developers::ProfileSkill.new.to_label
+  end
 end
