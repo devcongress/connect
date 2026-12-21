@@ -707,6 +707,7 @@ DEPENDENCIES
   omniauth-github (~> 2.0)
   omniauth-google-oauth2 (~> 1.2)
   plutonium
+  prism (~> 1.9)
   propshaft
   puma (>= 5.0)
   rails (~> 8.1.4)

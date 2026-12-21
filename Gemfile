@@ -69,6 +69,8 @@ group :test do
 end
 
 gem "plutonium"
+# Plutonium's Refract dependency uses parser nodes removed in Prism 2.
+gem "prism", "~> 1.9", require: false
 
 gem "annotated", "~> 0.1.1", group: :development
 
