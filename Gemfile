@@ -87,7 +87,7 @@ gem "solid_errors", "~> 0.11.0"
 gem "litestream", "~> 0.17.0"
 
 # Outgoing mail in production [https://github.com/resend/resend-ruby]
-gem "resend", "~> 1.20"
+gem "resend", "~> 1.24"
 
 gem "rails_pulse", "~> 0.4.1"
 
